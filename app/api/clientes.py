@@ -13,7 +13,7 @@ router = APIRouter(
     tags=["Clientes"]
 )
 
-@router.post("/", response_model=ClienteResponse)
+@router.post("/", response_model=ClienteResponse, status_code=201)
 def crear_cliente_endpoint(
     cliente: ClienteCreate,
     db: Session = Depends(get_db)

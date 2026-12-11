@@ -7,6 +7,13 @@ from sqlalchemy.orm import sessionmaker
 from app.database import Base
 from app.models.producto import Producto
 from app.models.cliente import Cliente
+from fastapi.testclient import TestClient
+from app.main import app
+from app.database import get_db
+
+
+
+load_dotenv()  # Cargar variables de entorno desde el archivo .env
 
 
 # Conexión exclusiva para pruebas
@@ -52,3 +59,16 @@ def db():
         session.close()
         transaction.rollback()
         connection.close()
+
+
+@pytest.fixture
+def client(db):
+    def override_get_db():
+        yield db
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    with TestClient(app) as test_client:
+        yield test_client
+
+    app.dependency_overrides.clear()

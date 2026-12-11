@@ -13,7 +13,7 @@ router = APIRouter(
 )
 
 
-@router.post("/", response_model=ProductoResponse)
+@router.post("/", response_model=ProductoResponse, status_code=201)
 def crear_producto_endpoint(
     producto: ProductoCreate,
     db: Session = Depends(get_db)
