@@ -1,6 +1,27 @@
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer, String, Table, ForeignKey
+from sqlalchemy.orm import relationship
 
 from app.database import Base
+
+
+clientes_restaurantes = Table(
+    "clientes_restaurantes",
+    Base.metadata,
+
+    Column(
+        "cliente_id",
+        Integer,
+        ForeignKey("clientes.id", ondelete="CASCADE"),
+        primary_key=True
+    ),
+
+    Column(
+        "restaurante_id",
+        Integer,
+        ForeignKey("restaurantes.id", ondelete="CASCADE"),
+        primary_key=True
+    )
+)
 
 
 class Cliente(Base):
@@ -10,3 +31,10 @@ class Cliente(Base):
     nombre = Column(String(100), nullable=False)
     telefono = Column(String(30), nullable=False)
     direccion = Column(String(255), nullable=False)
+
+    restaurantes = relationship(
+        "Restaurante",
+        secondary=clientes_restaurantes,
+        back_populates="clientes"
+    )
+    

@@ -1,10 +1,15 @@
+
 import pytest
 from pydantic import ValidationError
 
 from app.schemas.cliente import ClienteCreate, ClienteUpdate
-from app.services.cliente_service import crear_cliente, listar_clientes, obtener_cliente, actualizar_cliente, eliminar_cliente
-from app.models.cliente import Cliente
-from app.services.cliente_service import actualizar_cliente
+from app.services.cliente_service import (
+    crear_cliente,
+    listar_clientes,
+    obtener_cliente,
+    actualizar_cliente,
+    eliminar_cliente
+)
 
 
 def test_cliente_acepta_datos_validos():
@@ -59,7 +64,7 @@ def test_crear_cliente_en_base_de_datos(db):
     assert cliente.nombre == "Maria Gomez"
     assert cliente.telefono == "3519876543"
     assert cliente.direccion == "San Martin 456"
-    
+
 
 def test_listar_clientes(db):
     datos = ClienteCreate(
@@ -94,13 +99,13 @@ def test_obtener_cliente_por_id(db):
     assert cliente_encontrado.nombre == "Laura Martinez"
     assert cliente_encontrado.telefono == "3511234567"
     assert cliente_encontrado.direccion == "Av. Colon 123"
-    
-    
+
+
 def test_obtener_cliente_inexistente(db):
     cliente = obtener_cliente(db, 9999)
 
     assert cliente is None
-    
+
 
 def test_actualizar_cliente(db):
     datos_iniciales = ClienteCreate(
@@ -126,7 +131,7 @@ def test_actualizar_cliente(db):
     assert cliente_actualizado.nombre == "Pedro Gonzalez actualizado"
     assert cliente_actualizado.telefono == "3512222222"
     assert cliente_actualizado.direccion == "Av. Libertador 500"
-    
+
 
 def test_eliminar_cliente(db):
     datos = ClienteCreate(

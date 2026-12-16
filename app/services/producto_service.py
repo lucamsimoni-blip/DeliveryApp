@@ -4,8 +4,9 @@ from app.models.producto import Producto
 from app.schemas.producto import ProductoCreate, ProductoUpdate
 
 
-def crear_producto(db: Session, datos: ProductoCreate):
+def crear_producto(db: Session, datos: ProductoCreate, restaurante_id: int):
     nuevo_producto = Producto(
+        restaurante_id=restaurante_id,
         nombre=datos.nombre,
         descripcion=datos.descripcion,
         precio=datos.precio,
@@ -24,12 +25,17 @@ def crear_producto(db: Session, datos: ProductoCreate):
     return nuevo_producto
 
 
-def listar_productos(db: Session):
-    return db.query(Producto).all()
+def listar_productos(db: Session, restaurante_id: int):
+    return db.query(Producto).filter(
+        Producto.restaurante_id == restaurante_id
+    ).all()
 
 
-def obtener_producto(db: Session, producto_id: int):
-    return db.query(Producto).filter(Producto.id == producto_id).first()
+def obtener_producto(db: Session, producto_id: int, restaurante_id: int):
+    return db.query(Producto).filter(
+        Producto.id == producto_id,
+        Producto.restaurante_id == restaurante_id
+    ).first()
 
 
 def actualizar_producto(db: Session, producto: Producto, datos: ProductoUpdate):

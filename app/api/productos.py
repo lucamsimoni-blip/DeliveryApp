@@ -1,10 +1,20 @@
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models.producto import Producto
-from app.schemas.producto import ProductoCreate, ProductoUpdate, ProductoResponse
-from app.services.producto_service import crear_producto, listar_productos, obtener_producto, actualizar_producto, eliminar_producto
+from app.schemas.producto import (
+    ProductoCreate,
+    ProductoUpdate,
+    ProductoResponse
+)
+from app.services.producto_service import (
+    crear_producto,
+    listar_productos,
+    obtener_producto,
+    actualizar_producto,
+    eliminar_producto
+)
 
 
 router = APIRouter(
@@ -13,25 +23,38 @@ router = APIRouter(
 )
 
 
+# ID temporal para las pruebas y el desarrollo.
+# Más adelante se obtendrá desde la autenticación.
+RESTAURANTE_ID = 1
+
+
 @router.post("/", response_model=ProductoResponse, status_code=201)
 def crear_producto_endpoint(
     producto: ProductoCreate,
     db: Session = Depends(get_db)
 ):
     try:
-        return crear_producto(db, producto)
+        return crear_producto(
+            db,
+            producto,
+            restaurante_id=RESTAURANTE_ID
+        )
 
     except Exception:
         raise HTTPException(
             status_code=500,
             detail="Error al crear el producto"
         )
-        
 
 
 @router.get("/", response_model=list[ProductoResponse])
-def listar_productos_endpoint(db: Session = Depends(get_db)):
-    return listar_productos(db)
+def listar_productos_endpoint(
+    db: Session = Depends(get_db)
+):
+    return listar_productos(
+        db,
+        restaurante_id=RESTAURANTE_ID
+    )
 
 
 @router.get("/{producto_id}", response_model=ProductoResponse)
@@ -39,7 +62,11 @@ def obtener_producto_endpoint(
     producto_id: int,
     db: Session = Depends(get_db)
 ):
-    producto = obtener_producto(db, producto_id)
+    producto = obtener_producto(
+        db,
+        producto_id,
+        restaurante_id=RESTAURANTE_ID
+    )
 
     if producto is None:
         raise HTTPException(
@@ -56,7 +83,11 @@ def actualizar_producto_endpoint(
     datos: ProductoUpdate,
     db: Session = Depends(get_db)
 ):
-    producto = obtener_producto(db, producto_id)
+    producto = obtener_producto(
+        db,
+        producto_id,
+        restaurante_id=RESTAURANTE_ID
+    )
 
     if producto is None:
         raise HTTPException(
@@ -79,7 +110,11 @@ def eliminar_producto_endpoint(
     producto_id: int,
     db: Session = Depends(get_db)
 ):
-    producto = obtener_producto(db, producto_id)
+    producto = obtener_producto(
+        db,
+        producto_id,
+        restaurante_id=RESTAURANTE_ID
+    )
 
     if producto is None:
         raise HTTPException(

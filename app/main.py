@@ -1,7 +1,6 @@
 from fastapi import FastAPI
 
-from app.models import producto
-from app.models import cliente
+from app.models import Cliente, Producto, Restaurante
 from app.api.productos import router as productos_router
 from app.api.clientes import router as clientes_router
 

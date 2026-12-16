@@ -1,19 +1,18 @@
-import pytest
+
 import os
+
+import pytest
 from dotenv import load_dotenv
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.database import Base
-from app.models.producto import Producto
-from app.models.cliente import Cliente
-from fastapi.testclient import TestClient
+from app.database import Base, get_db
+from app.models.restaurante import Restaurante
 from app.main import app
-from app.database import get_db
 
 
-
-load_dotenv()  # Cargar variables de entorno desde el archivo .env
+load_dotenv()
 
 
 # Conexión exclusiva para pruebas
@@ -21,14 +20,19 @@ DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 
 if not DB_USER or not DB_PASSWORD:
-    raise ValueError("Faltan las credenciales de PostgreSQL en el archivo .env")
+    raise ValueError(
+        "Faltan las credenciales de PostgreSQL en el archivo .env"
+    )
+
 
 TEST_DATABASE_URL = (
     f"postgresql+psycopg://{DB_USER}:{DB_PASSWORD}"
     "@localhost:5432/delivery_test_db"
 )
 
+
 engine_test = create_engine(TEST_DATABASE_URL)
+
 
 TestingSessionLocal = sessionmaker(
     autocommit=False,
@@ -44,8 +48,9 @@ def preparar_base_pruebas():
     yield
 
     Base.metadata.drop_all(bind=engine_test)
-    
-    
+    engine_test.dispose()
+
+
 @pytest.fixture
 def db():
     connection = engine_test.connect()
@@ -54,7 +59,19 @@ def db():
     session = TestingSessionLocal(bind=connection)
 
     try:
+        restaurante = Restaurante(
+            id=1,
+            nombre="Restaurante de prueba",
+            telefono="3510000000",
+            direccion="Dirección de prueba",
+            activo=True
+        )
+
+        session.add(restaurante)
+        session.flush()
+
         yield session
+
     finally:
         session.close()
         transaction.rollback()
@@ -68,7 +85,9 @@ def client(db):
 
     app.dependency_overrides[get_db] = override_get_db
 
-    with TestClient(app) as test_client:
-        yield test_client
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
 
-    app.dependency_overrides.clear()
+    finally:
+        app.dependency_overrides.clear()

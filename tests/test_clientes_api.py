@@ -1,4 +1,6 @@
 from unittest.mock import patch
+from app.models.restaurante import Restaurante
+
 
 def test_crear_cliente_endpoint(client):
     respuesta = client.post(
@@ -174,3 +176,120 @@ def test_crear_cliente_error_servidor(client):
     datos = respuesta.json()
 
     assert datos["detail"] == "Error al crear el cliente"
+    
+    
+def test_asociar_cliente_a_varios_restaurantes(client, db):
+    # Crear un segundo restaurante
+    segundo_restaurante = Restaurante(
+        id=2,
+        nombre="El Buen Sabor",
+        telefono="3511111111",
+        direccion="Córdoba Capital",
+        activo=True
+    )
+
+    db.add(segundo_restaurante)
+    db.flush()
+
+    # Crear un cliente
+    respuesta_creacion = client.post(
+        "/clientes/",
+        json={
+            "nombre": "Juan Perez",
+            "telefono": "3511234567",
+            "direccion": "Av. Colón 123, Córdoba"
+        }
+    )
+
+    assert respuesta_creacion.status_code == 201
+
+    cliente_id = respuesta_creacion.json()["id"]
+
+    # Asociarlo al restaurante 1
+    respuesta_1 = client.post(
+        f"/clientes/{cliente_id}/restaurantes/1"
+    )
+
+    assert respuesta_1.status_code == 200
+
+    # Asociarlo también al restaurante 2
+    respuesta_2 = client.post(
+        f"/clientes/{cliente_id}/restaurantes/2"
+    )
+
+    assert respuesta_2.status_code == 200
+
+    # Consultar los clientes del restaurante 1
+    listado_1 = client.get("/clientes/restaurante/1")
+
+    assert listado_1.status_code == 200
+    assert len(listado_1.json()) == 1
+    assert listado_1.json()[0]["id"] == cliente_id
+
+    # Consultar los clientes del restaurante 2
+    listado_2 = client.get("/clientes/restaurante/2")
+
+    assert listado_2.status_code == 200
+    assert len(listado_2.json()) == 1
+    assert listado_2.json()[0]["id"] == cliente_id
+    
+    
+def test_evitar_asociacion_duplicada(client, db):
+    respuesta_creacion = client.post(
+        "/clientes/",
+        json={
+            "nombre": "Juan Perez",
+            "telefono": "3511234567",
+            "direccion": "Av. Colón 123, Córdoba"
+        }
+    )
+
+    cliente_id = respuesta_creacion.json()["id"]
+
+    # Primera asociación
+    respuesta_1 = client.post(
+        f"/clientes/{cliente_id}/restaurantes/1"
+    )
+
+    assert respuesta_1.status_code == 200
+
+    # Segunda asociación al mismo restaurante
+    respuesta_2 = client.post(
+        f"/clientes/{cliente_id}/restaurantes/1"
+    )
+
+    assert respuesta_2.status_code == 200
+
+    # Comprobar que el cliente aparece una sola vez
+    listado = client.get("/clientes/restaurante/1")
+
+    assert listado.status_code == 200
+    assert len(listado.json()) == 1
+    assert listado.json()[0]["id"] == cliente_id
+    
+
+def test_asociar_cliente_inexistente(client):
+    respuesta = client.post("/clientes/99999/restaurantes/1")
+
+    assert respuesta.status_code == 404
+    assert respuesta.json()["detail"] == "Cliente o restaurante no encontrado"
+    
+    
+def test_asociar_restaurante_inexistente(client):
+    respuesta_creacion = client.post(
+        "/clientes/",
+        json={
+            "nombre": "Juan Perez",
+            "telefono": "3511234567",
+            "direccion": "Av. Colón 123, Córdoba"
+        }
+    )
+
+    cliente_id = respuesta_creacion.json()["id"]
+
+    respuesta = client.post(
+        f"/clientes/{cliente_id}/restaurantes/99999"
+    )
+
+    assert respuesta.status_code == 404
+    assert respuesta.json()["detail"] == "Cliente o restaurante no encontrado"
