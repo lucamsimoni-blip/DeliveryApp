@@ -38,3 +38,9 @@ class Cliente(Base):
         back_populates="clientes"
     )
     
+    pedidos = relationship(
+        "Pedido",
+        back_populates="cliente"
+    )
+    
+    

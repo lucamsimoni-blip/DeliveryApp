@@ -24,3 +24,8 @@ class Restaurante(Base):
         secondary=clientes_restaurantes,
         back_populates="restaurantes"
     )
+    
+    pedidos = relationship(
+        "Pedido",
+        back_populates="restaurante"
+    )

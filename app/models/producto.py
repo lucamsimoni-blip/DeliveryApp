@@ -18,4 +18,13 @@ class Producto(Base):
     descripcion = Column(String(255), nullable=True)
     precio = Column(Float, nullable=False)
     disponible = Column(Boolean, default=True)
-    restaurante = relationship("Restaurante", back_populates="productos")
+    
+    restaurante = relationship(
+        "Restaurante",
+        back_populates="productos"
+    )
+    
+    detalles_pedido = relationship(
+        "DetallePedido",
+        back_populates="producto"
+    )

@@ -1,0 +1,64 @@
+from datetime import datetime
+from typing import Literal
+
+from pydantic import (
+    BaseModel,
+    Field,
+    ConfigDict,
+    model_validator
+)
+
+
+class DetallePedidoCreate(BaseModel):
+    producto_id: int = Field(gt=0)
+    cantidad: int = Field(gt=0)
+
+
+
+class DetallePedidoUpdate(BaseModel):
+    cantidad: int = Field(gt=0)
+
+
+class DetallePedidoResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    producto_id: int
+    nombre_producto: str
+    cantidad: int
+    precio_unitario: float
+    subtotal: float
+
+
+class PedidoCreate(BaseModel):
+    cliente_id: int = Field(gt=0)
+    tipo_entrega: Literal["delivery", "retiro"]
+    direccion_entrega: str | None = None
+
+    @model_validator(mode="after")
+    def validar_direccion(self):
+        if self.tipo_entrega == "delivery" and (
+            not self.direccion_entrega
+            or not self.direccion_entrega.strip()
+        ):
+            raise ValueError(
+                "La dirección es obligatoria para pedidos delivery"
+            )
+
+        if self.tipo_entrega == "retiro":
+            self.direccion_entrega = None
+
+        return self
+
+
+class PedidoResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    cliente_id: int
+    fecha: datetime
+    estado: str
+    tipo_entrega: str
+    direccion_entrega: str | None
+    total: float
+    detalles: list[DetallePedidoResponse]
