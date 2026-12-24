@@ -1,5 +1,7 @@
 
 from app.models.cliente import Cliente
+from app.models.pedido import Pedido
+from app.models.restaurante import Restaurante
 from app.models.producto import Producto
 from app.services.cliente_service import asociar_cliente_restaurante
 
@@ -142,7 +144,7 @@ def test_agregar_detalle_endpoint(client, db):
     assert datos["cantidad"] == 2
     assert datos["precio_unitario"] == 5000
     assert datos["subtotal"] == 10000
-    
+
 
 def test_actualizar_detalle_endpoint(client, db):
     cliente = Cliente(
@@ -204,7 +206,7 @@ def test_actualizar_detalle_endpoint(client, db):
     assert datos["cantidad"] == 5
     assert datos["precio_unitario"] == 5000
     assert datos["subtotal"] == 25000
-    
+
 
 def test_eliminar_detalle_endpoint(client, db):
     cliente = Cliente(
@@ -262,3 +264,132 @@ def test_eliminar_detalle_endpoint(client, db):
 
     assert datos["mensaje"] == "Producto eliminado del pedido"
     assert datos["total_actualizado"] == 0
+
+
+def test_obtener_pedido_endpoint(client, db):
+    cliente = Cliente(
+        nombre="Juan Pérez",
+        telefono="3511234567",
+        direccion="Córdoba"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    asociar_cliente_restaurante(db, cliente.id, 1)
+
+    respuesta_creacion = client.post(
+        "/pedidos/",
+        json={
+            "cliente_id": cliente.id,
+            "tipo_entrega": "retiro"
+        }
+    )
+
+    pedido_id = respuesta_creacion.json()["id"]
+
+    respuesta = client.get(f"/pedidos/{pedido_id}")
+
+    assert respuesta.status_code == 200
+
+    datos = respuesta.json()
+
+    assert datos["id"] == pedido_id
+    assert datos["cliente_id"] == cliente.id
+    assert datos["estado"] == "pendiente"
+    assert datos["tipo_entrega"] == "retiro"
+    assert datos["total"] == 0
+    assert datos["detalles"] == []
+
+
+def test_obtener_pedido_inexistente_endpoint(client):
+    respuesta = client.get("/pedidos/9999")
+
+    assert respuesta.status_code == 404
+    assert respuesta.json()["detail"] == "Pedido no encontrado"
+
+
+def test_listar_pedidos_endpoint(client, db):
+    cliente = Cliente(
+        nombre="Juan Pérez",
+        telefono="3511234567",
+        direccion="Córdoba"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    asociar_cliente_restaurante(db, cliente.id, 1)
+
+    respuesta_creacion = client.post(
+        "/pedidos/",
+        json={
+            "cliente_id": cliente.id,
+            "tipo_entrega": "retiro"
+        }
+    )
+
+    respuesta = client.get("/pedidos/")
+
+    assert respuesta.status_code == 200
+
+    datos = respuesta.json()
+
+    assert len(datos) == 1
+    assert datos[0]["id"] == respuesta_creacion.json()["id"]
+    assert datos[0]["cliente_id"] == cliente.id
+
+
+def test_listar_pedidos_vacio_endpoint(client):
+    respuesta = client.get("/pedidos/")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == []
+
+
+def test_listar_pedidos_filtrados_por_estado_endpoint(client, db):
+    cliente = Cliente(
+        nombre="Cliente de prueba",
+        telefono="3511111111",
+        direccion="Calle de prueba 123"
+    )
+    db.add(cliente)
+    db.flush()
+
+    cliente.restaurantes.append(
+        db.query(Restaurante).filter_by(id=1).first()
+    )
+    db.flush()
+
+    db.add_all([
+        Pedido(
+            cliente_id=cliente.id,
+            restaurante_id=1,
+            tipo_entrega="retiro",
+            estado="pendiente",
+            total=0
+        ),
+        Pedido(
+            cliente_id=cliente.id,
+            restaurante_id=1,
+            tipo_entrega="retiro",
+            estado="confirmado",
+            total=0
+        )
+    ])
+    db.flush()
+
+    response = client.get("/pedidos/?estado=pendiente")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["estado"] == "pendiente"
+
+
+def test_listar_pedidos_estado_invalido_endpoint(client):
+    response = client.get("/pedidos/?estado=invalido")
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Estado de pedido inválido"

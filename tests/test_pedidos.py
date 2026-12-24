@@ -114,7 +114,7 @@ def test_detalle_pedido_rechaza_cantidad_cero(db):
         db.commit()
 
     db.rollback()
-    
+
 
 def test_detalle_pedido_rechaza_precio_negativo(db):
     cliente = Cliente(
@@ -160,8 +160,8 @@ def test_detalle_pedido_rechaza_precio_negativo(db):
     with pytest.raises(IntegrityError):
         db.commit()
 
-    db.rollback()    
-    
+    db.rollback()
+
 
 def test_detalle_pedido_rechaza_subtotal_negativo(db):
     cliente = Cliente(
@@ -268,8 +268,8 @@ def test_crear_pedido_rechaza_cliente_no_asociado(db):
     )
 
     assert pedido is None
-    
-    
+
+
 
 def test_agregar_detalle_actualiza_subtotal_y_total(db):
 
@@ -817,7 +817,7 @@ def test_actualizar_cantidad_detalle_conserva_total_de_otros_productos(db):
 
     assert detalle_actualizado.subtotal == 25000
     assert pedido.total == 31000
-    
+
 
 def test_actualizar_detalle_conserva_precio_historico(db):
     cliente = Cliente(
@@ -880,8 +880,8 @@ def test_actualizar_detalle_conserva_precio_historico(db):
     assert producto.precio == 6000
     assert detalle_actualizado.precio_unitario == 5000
     assert detalle_actualizado.subtotal == 15000
-    assert pedido.total == 15000 
-    
+    assert pedido.total == 15000
+
 
 def test_actualizar_detalle_pedido_confirmado_retorna_none(db):
     cliente = Cliente(
@@ -978,7 +978,7 @@ def test_actualizar_detalle_inexistente_retorna_none(db):
 
     assert resultado is None
     assert pedido.total == 0
-    
+
 
 def test_actualizar_detalle_de_otro_pedido_retorna_none(db):
     cliente = Cliente(
@@ -1122,7 +1122,7 @@ def test_eliminar_detalle_recalcula_total_pedido(db):
     assert pedido_actualizado.total == 6000
     assert len(pedido_actualizado.detalles) == 1
     assert pedido_actualizado.detalles[0].producto_id == gaseosa.id
-    
+
 
 def test_eliminar_ultimo_detalle_deja_total_en_cero(db):
     cliente = Cliente(
@@ -1178,7 +1178,7 @@ def test_eliminar_ultimo_detalle_deja_total_en_cero(db):
 
     assert pedido_actualizado.total == 0
     assert len(pedido_actualizado.detalles) == 0
-    
+
 
 def test_eliminar_detalle_pedido_confirmado_retorna_none(db):
     cliente = Cliente(
@@ -1238,7 +1238,7 @@ def test_eliminar_detalle_pedido_confirmado_retorna_none(db):
     assert resultado is None
     assert len(pedido.detalles) == 1
     assert pedido.total == 10000
-    
+
 
 def test_eliminar_detalle_inexistente_retorna_none(db):
     cliente = Cliente(
@@ -1272,7 +1272,7 @@ def test_eliminar_detalle_inexistente_retorna_none(db):
 
     assert resultado is None
     assert pedido.total == 0
-    
+
 
 def test_eliminar_detalle_de_otro_pedido_retorna_none(db):
     cliente = Cliente(
@@ -1340,3 +1340,228 @@ def test_eliminar_detalle_de_otro_pedido_retorna_none(db):
     assert len(pedido_1.detalles) == 1
     assert pedido_1.total == 10000
     assert pedido_2.total == 0
+
+def test_obtener_pedido_por_id(db):
+    from app.services.pedido_service import obtener_pedido
+
+    cliente = Cliente(
+        nombre="Juan Pérez",
+        telefono="3511234567",
+        direccion="Córdoba"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    asociar_cliente_restaurante(db, cliente.id, 1)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        tipo_entrega="retiro",
+        estado="pendiente",
+        total=0
+    )
+
+    db.add(pedido)
+    db.commit()
+    db.refresh(pedido)
+
+    resultado = obtener_pedido(
+        db,
+        pedido.id,
+        restaurante_id=1
+    )
+
+    assert resultado is not None
+    assert resultado.id == pedido.id
+    assert resultado.cliente_id == cliente.id
+
+
+def test_obtener_pedido_de_otro_restaurante_retorna_none(db):
+    from app.services.pedido_service import obtener_pedido
+
+    cliente = Cliente(
+        nombre="Juan Pérez",
+        telefono="3511234567",
+        direccion="Córdoba"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    asociar_cliente_restaurante(db, cliente.id, 1)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        tipo_entrega="retiro",
+        estado="pendiente",
+        total=0
+    )
+
+    db.add(pedido)
+    db.commit()
+    db.refresh(pedido)
+
+    resultado = obtener_pedido(
+        db,
+        pedido.id,
+        restaurante_id=2
+    )
+
+    assert resultado is None
+
+def test_listar_pedidos_por_restaurante(db):
+    from app.services.pedido_service import listar_pedidos
+
+    cliente = Cliente(
+        nombre="Juan Pérez",
+        telefono="3511234567",
+        direccion="Córdoba"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    asociar_cliente_restaurante(db, cliente.id, 1)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        tipo_entrega="retiro",
+        estado="pendiente",
+        total=0
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = listar_pedidos(db, restaurante_id=1)
+
+    assert len(resultado) == 1
+    assert resultado[0].id == pedido.id
+    assert resultado[0].restaurante_id == 1
+
+def test_listar_pedidos_excluye_otros_restaurantes(db):
+    from app.services.pedido_service import listar_pedidos
+
+    cliente = Cliente(
+        nombre="Juan Pérez",
+        telefono="3511234567",
+        direccion="Córdoba"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    asociar_cliente_restaurante(db, cliente.id, 1)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        tipo_entrega="retiro",
+        estado="pendiente",
+        total=0
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = listar_pedidos(db, restaurante_id=2)
+
+    assert len(resultado) == 0
+
+
+def test_listar_pedidos_filtrados_por_estado(db):
+    from app.services.pedido_service import listar_pedidos
+
+    cliente = Cliente(
+        nombre="Cliente de prueba",
+        telefono="3511111111",
+        direccion="Calle Falsa 123"
+    )
+    db.add(cliente)
+    db.flush()
+
+    cliente.restaurantes.append(
+        db.query(Restaurante).filter_by(id=1).first()
+    )
+    db.flush()
+
+    pedido_pendiente = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        tipo_entrega="retiro",
+        estado="pendiente",
+        total=0
+    )
+
+    pedido_confirmado = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        tipo_entrega="retiro",
+        estado="confirmado",
+        total=0
+    )
+
+    db.add_all([pedido_pendiente, pedido_confirmado])
+    db.flush()
+
+    resultado = listar_pedidos(
+        db,
+        restaurante_id=1,
+        estado="pendiente"
+    )
+
+    assert len(resultado) == 1
+    assert resultado[0].estado == "pendiente"
+
+
+def test_listar_pedidos_cancelados(db):
+    from app.services.pedido_service import listar_pedidos
+
+    cliente = Cliente(
+        nombre="Cliente de prueba",
+        telefono="3511111111",
+            direccion="Calle de prueba 123"
+    )
+    db.add(cliente)
+    db.flush()
+
+    cliente.restaurantes.append(
+        db.query(Restaurante).filter_by(id=1).first()
+    )
+    db.flush()
+
+    pedido_cancelado = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        tipo_entrega="retiro",
+        estado="cancelado",
+        total=0
+    )
+
+    pedido_pendiente = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        tipo_entrega="retiro",
+        estado="pendiente",
+        total=0
+    )
+
+    db.add_all([pedido_cancelado, pedido_pendiente])
+    db.flush()
+
+    resultado = listar_pedidos(
+        db,
+        restaurante_id=1,
+        estado="cancelado"
+    )
+
+    assert len(resultado) == 1
+    assert resultado[0].estado == "cancelado"

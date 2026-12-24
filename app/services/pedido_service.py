@@ -12,6 +12,16 @@ from app.schemas.pedido import (
     DetallePedidoUpdate
 )
 
+ESTADOS_PEDIDO = (
+    "pendiente",
+    "confirmado",
+    "preparando",
+    "listo",
+    "en_camino",
+    "entregado",
+    "cancelado"
+)
+
 
 def crear_pedido(
     db: Session,
@@ -207,3 +217,32 @@ def eliminar_detalle(
         raise
 
     return pedido
+
+
+def obtener_pedido(
+    db: Session,
+    pedido_id: int,
+    restaurante_id: int
+):
+    return db.query(Pedido).filter(
+        Pedido.id == pedido_id,
+        Pedido.restaurante_id == restaurante_id
+    ).first()
+
+def listar_pedidos(
+    db: Session,
+    restaurante_id: int,
+    estado: str | None = None
+):
+    consulta = db.query(Pedido).filter(
+        Pedido.restaurante_id == restaurante_id
+    )
+
+    if estado is not None:
+        consulta = consulta.filter(
+            Pedido.estado == estado
+        )
+
+    return consulta.order_by(
+        Pedido.fecha.desc()
+    ).all()

@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -13,10 +13,13 @@ from app.schemas.pedido import (
 )
 
 from app.services.pedido_service import (
+    ESTADOS_PEDIDO,
     crear_pedido,
     agregar_detalle,
     actualizar_cantidad_detalle,
-    eliminar_detalle
+    eliminar_detalle,
+    obtener_pedido,
+    listar_pedidos
 )
 
 
@@ -155,3 +158,41 @@ def eliminar_detalle_endpoint(
         "mensaje": "Producto eliminado del pedido",
         "total_actualizado": pedido.total
     }
+
+
+@router.get("/{pedido_id}", response_model=PedidoResponse)
+def obtener_pedido_endpoint(
+    pedido_id: int,
+    db: Session = Depends(get_db)
+):
+    pedido = obtener_pedido(
+        db,
+        pedido_id,
+        restaurante_id=RESTAURANTE_ID
+    )
+
+    if pedido is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Pedido no encontrado"
+        )
+
+    return pedido
+
+
+@router.get("/", response_model=list[PedidoResponse])
+def listar_pedidos_endpoint(
+    estado: str | None = Query(default=None),
+    db: Session = Depends(get_db)
+):
+    if estado is not None and estado not in ESTADOS_PEDIDO:
+        raise HTTPException(
+            status_code=422,
+            detail="Estado de pedido inválido"
+        )
+
+    return listar_pedidos(
+        db,
+        restaurante_id=RESTAURANTE_ID,
+        estado=estado
+    )
