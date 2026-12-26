@@ -393,3 +393,74 @@ def test_listar_pedidos_estado_invalido_endpoint(client):
 
     assert response.status_code == 422
     assert response.json()["detail"] == "Estado de pedido inválido"
+
+
+def crear_pedido_para_test(client, db):
+    cliente = Cliente(
+        nombre="Cliente de prueba",
+        telefono="3511234567",
+        direccion="Córdoba"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    asociar_cliente_restaurante(db, cliente.id, 1)
+
+    respuesta = client.post(
+        "/pedidos/",
+        json={
+            "cliente_id": cliente.id,
+            "tipo_entrega": "delivery",
+            "direccion_entrega": "Córdoba 123"
+        }
+    )
+
+    return respuesta
+
+
+def test_cambiar_estado_pedido_endpoint(client, db):
+    pedido = crear_pedido_para_test(client, db)
+    pedido_id = pedido.json()["id"]
+
+    respuesta = client.patch(
+        f"/pedidos/{pedido_id}/estado",
+        json={"nuevo_estado": "confirmado"}
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["estado"] == "confirmado"
+
+
+def test_cambiar_estado_transicion_invalida_endpoint(client, db):
+    pedido = crear_pedido_para_test(client, db)
+    pedido_id = pedido.json()["id"]
+
+    respuesta = client.patch(
+        f"/pedidos/{pedido_id}/estado",
+        json={"nuevo_estado": "entregado"}
+    )
+
+    assert respuesta.status_code == 404
+
+
+def test_cambiar_estado_valor_invalido_endpoint(client, db):
+    pedido = crear_pedido_para_test(client, db)
+    pedido_id = pedido.json()["id"]
+
+    respuesta = client.patch(
+        f"/pedidos/{pedido_id}/estado",
+        json={"nuevo_estado": "volando"}
+    )
+
+    assert respuesta.status_code == 422
+
+
+def test_cambiar_estado_pedido_inexistente_endpoint(client):
+    respuesta = client.patch(
+        "/pedidos/99999/estado",
+        json={"nuevo_estado": "confirmado"}
+    )
+
+    assert respuesta.status_code == 404

@@ -10,6 +10,9 @@ from app.services.pedido_service import (
     crear_pedido,
     actualizar_cantidad_detalle,
     eliminar_detalle,
+    validar_transicion_estado,
+    cambiar_estado_pedido,
+    TRANSICIONES_PEDIDO,
 )
 from tests.conftest import db
 
@@ -1137,3 +1140,246 @@ def test_eliminar_detalle_de_otro_pedido_retorna_none(db):
     assert len(pedido_1.detalles) == 1
     assert pedido_1.total == 10000
     assert pedido_2.total == 0
+
+
+def test_transiciones_pedido_validas():
+    assert validar_transicion_estado("pendiente", "confirmado")
+    assert validar_transicion_estado("pendiente", "cancelado")
+
+    assert validar_transicion_estado("confirmado", "preparando")
+    assert validar_transicion_estado("preparando", "listo")
+
+    assert validar_transicion_estado("listo", "en_camino")
+    assert validar_transicion_estado("listo", "entregado")
+
+    assert validar_transicion_estado("en_camino", "entregado")
+
+
+def test_transiciones_pedido_invalidas():
+    assert not validar_transicion_estado("pendiente", "entregado")
+    assert not validar_transicion_estado("confirmado", "entregado")
+    assert not validar_transicion_estado("preparando", "pendiente")
+    assert not validar_transicion_estado("entregado", "preparando")
+    assert not validar_transicion_estado("cancelado", "confirmado")
+
+def test_transiciones_delivery_desde_listo():
+    assert validar_transicion_estado(
+        "listo",
+        "en_camino",
+        "delivery"
+    )
+
+    assert not validar_transicion_estado(
+        "listo",
+        "entregado",
+        "delivery"
+    )
+
+
+def test_transiciones_retiro_desde_listo():
+    assert validar_transicion_estado(
+        "listo",
+        "entregado",
+        "retiro"
+    )
+
+    assert not validar_transicion_estado(
+        "listo",
+        "en_camino",
+        "retiro"
+    )
+
+
+def test_estado_desconocido_no_permite_transiciones():
+    assert not validar_transicion_estado("desconocido", "confirmado")
+
+
+def test_cambiar_estado_pedido_actualiza_estado(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.commit()
+
+    datos = PedidoCreate(
+        cliente_id=cliente.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456"
+    )
+
+    pedido = crear_pedido(
+        db,
+        datos,
+        restaurante_id=1
+    )
+
+    pedido_actualizado = cambiar_estado_pedido(
+        db,
+        pedido.id,
+        restaurante_id=1,
+        nuevo_estado="confirmado"
+    )
+
+    assert pedido_actualizado is not None
+    assert pedido_actualizado.estado == "confirmado"
+
+
+def test_cambiar_estado_pedido_rechaza_transicion_invalida(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+    db.add(cliente)
+    db.commit()
+
+    pedido = crear_pedido(
+        db,
+        PedidoCreate(
+            cliente_id=cliente.id,
+            tipo_entrega="delivery",
+            direccion_entrega="Av. Colon 456"
+        ),
+        restaurante_id=1
+    )
+
+    resultado = cambiar_estado_pedido(
+        db,
+        pedido.id,
+        restaurante_id=1,
+        nuevo_estado="entregado"
+    )
+
+    assert resultado is None
+    assert pedido.estado == "pendiente"
+
+
+def test_cambiar_estado_pedido_inexistente_retorna_none(db):
+    resultado = cambiar_estado_pedido(
+        db,
+        pedido_id=99999,
+        restaurante_id=1,
+        nuevo_estado="confirmado"
+    )
+
+    assert resultado is None
+
+
+def test_cambiar_estado_pedido_de_otro_restaurante_retorna_none(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+    db.add(cliente)
+    db.commit()
+
+    pedido = crear_pedido(
+        db,
+        PedidoCreate(
+            cliente_id=cliente.id,
+            tipo_entrega="delivery",
+            direccion_entrega="Av. Colon 456"
+        ),
+        restaurante_id=1
+    )
+
+    resultado = cambiar_estado_pedido(
+        db,
+        pedido.id,
+        restaurante_id=2,
+        nuevo_estado="confirmado"
+    )
+
+    assert resultado is None
+    assert pedido.estado == "pendiente"
+
+
+def test_cambiar_estado_delivery_desde_listo(db):
+    cliente = Cliente(
+        nombre="Cliente delivery",
+        telefono="3511234567",
+        direccion="Córdoba"
+    )
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    restaurante = db.query(Restaurante).filter_by(id=1).first()
+    cliente.restaurantes.append(restaurante)
+    db.commit()
+
+    datos = PedidoCreate(
+        cliente_id=cliente.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Córdoba 123"
+    )
+    pedido = crear_pedido(db, datos, restaurante_id=1)
+
+    pedido.estado = "listo"
+    db.commit()
+
+    resultado_invalido = cambiar_estado_pedido(
+        db, pedido.id, 1, "entregado"
+    )
+    assert resultado_invalido is None
+
+    resultado_valido = cambiar_estado_pedido(
+        db, pedido.id, 1, "en_camino"
+    )
+    assert resultado_valido.estado == "en_camino"
+
+
+def test_cambiar_estado_retiro_desde_listo(db):
+    cliente = Cliente(
+        nombre="Cliente retiro",
+        telefono="3519876543",
+        direccion="Alta Gracia"
+    )
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    restaurante = db.query(Restaurante).filter_by(id=1).first()
+    cliente.restaurantes.append(restaurante)
+    db.commit()
+
+    datos = PedidoCreate(
+        cliente_id=cliente.id,
+        tipo_entrega="retiro"
+    )
+    pedido = crear_pedido(db, datos, restaurante_id=1)
+
+    pedido.estado = "listo"
+    db.commit()
+
+    resultado_invalido = cambiar_estado_pedido(
+        db, pedido.id, 1, "en_camino"
+    )
+    assert resultado_invalido is None
+
+    resultado_valido = cambiar_estado_pedido(
+        db, pedido.id, 1, "entregado"
+    )
+    assert resultado_valido.estado == "entregado"

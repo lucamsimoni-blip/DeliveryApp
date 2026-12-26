@@ -9,7 +9,8 @@ from app.schemas.pedido import (
     PedidoResponse,
     DetallePedidoCreate,
     DetallePedidoUpdate,
-    DetallePedidoResponse
+    DetallePedidoResponse,
+    PedidoEstadoUpdate
 )
 
 from app.services.pedido_service import (
@@ -19,7 +20,8 @@ from app.services.pedido_service import (
     actualizar_cantidad_detalle,
     eliminar_detalle,
     obtener_pedido,
-    listar_pedidos
+    listar_pedidos,
+    cambiar_estado_pedido
 )
 
 
@@ -60,6 +62,35 @@ def crear_pedido_endpoint(
 
     return pedido
 
+@router.patch(
+    "/{pedido_id}/estado",
+    response_model=PedidoResponse
+)
+def cambiar_estado_pedido_endpoint(
+    pedido_id: int,
+    datos: PedidoEstadoUpdate,
+    db: Session = Depends(get_db)
+):
+    try:
+        pedido = cambiar_estado_pedido(
+            db,
+            pedido_id,
+            restaurante_id=RESTAURANTE_ID,
+            nuevo_estado=datos.nuevo_estado
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Error al actualizar el estado del pedido"
+        )
+
+    if pedido is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Pedido no encontrado o transición de estado no permitida"
+        )
+
+    return pedido
 
 @router.post(
     "/{pedido_id}/detalles",

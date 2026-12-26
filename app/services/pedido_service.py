@@ -22,6 +22,69 @@ ESTADOS_PEDIDO = (
     "cancelado"
 )
 
+TRANSICIONES_PEDIDO = {
+    "pendiente": ("confirmado", "cancelado"),
+    "confirmado": ("preparando", "cancelado"),
+    "preparando": ("listo", "cancelado"),
+    "listo": ("en_camino", "entregado", "cancelado"),
+    "en_camino": ("entregado", "cancelado"),
+    "entregado": (),
+    "cancelado": ()
+}
+
+def validar_transicion_estado(
+    estado_actual: str,
+    nuevo_estado: str,
+    tipo_entrega: str | None = None
+) -> bool:
+    estados_permitidos = TRANSICIONES_PEDIDO.get(
+        estado_actual,
+        ()
+    )
+
+    if nuevo_estado not in estados_permitidos:
+        return False
+
+    if estado_actual == "listo" and tipo_entrega == "delivery":
+        return nuevo_estado in ("en_camino", "cancelado")
+
+    if estado_actual == "listo" and tipo_entrega == "retiro":
+        return nuevo_estado in ("entregado", "cancelado")
+
+    return True
+
+def cambiar_estado_pedido(
+    db: Session,
+    pedido_id: int,
+    restaurante_id: int,
+    nuevo_estado: str
+):
+    pedido = db.query(Pedido).filter(
+        Pedido.id == pedido_id,
+        Pedido.restaurante_id == restaurante_id
+    ).first()
+
+    if not pedido:
+        return None
+
+    if not validar_transicion_estado(
+        pedido.estado,
+        nuevo_estado,
+        pedido.tipo_entrega
+):
+        return None
+
+    try:
+        pedido.estado = nuevo_estado
+
+        db.commit()
+        db.refresh(pedido)
+
+    except Exception:
+        db.rollback()
+        raise
+
+    return pedido
 
 def crear_pedido(
     db: Session,

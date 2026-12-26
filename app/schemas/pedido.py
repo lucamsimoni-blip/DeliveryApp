@@ -50,6 +50,16 @@ class PedidoCreate(BaseModel):
 
         return self
 
+class PedidoEstadoUpdate(BaseModel):
+    nuevo_estado: Literal[
+        "pendiente",
+        "confirmado",
+        "preparando",
+        "listo",
+        "en_camino",
+        "entregado",
+        "cancelado"
+    ]
 
 class PedidoResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
