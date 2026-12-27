@@ -464,3 +464,96 @@ def test_cambiar_estado_pedido_inexistente_endpoint(client):
     )
 
     assert respuesta.status_code == 404
+
+
+def test_obtener_historial_pedido_endpoint(client, db):
+    pedido = crear_pedido_para_test(client, db)
+    pedido_id = pedido.json()["id"]
+
+    respuesta = client.get(
+        f"/pedidos/{pedido_id}/historial"
+    )
+
+    assert respuesta.status_code == 200
+
+    historial = respuesta.json()
+
+    assert len(historial) == 1
+    assert historial[0]["estado_anterior"] is None
+    assert historial[0]["estado_nuevo"] == "pendiente"
+    assert "fecha_cambio" in historial[0]
+
+
+def test_obtener_historial_con_cambio_estado_endpoint(client, db):
+    pedido = crear_pedido_para_test(client, db)
+    pedido_id = pedido.json()["id"]
+
+    client.patch(
+        f"/pedidos/{pedido_id}/estado",
+        json={"nuevo_estado": "confirmado"}
+    )
+
+    respuesta = client.get(
+        f"/pedidos/{pedido_id}/historial"
+    )
+
+    assert respuesta.status_code == 200
+
+    historial = respuesta.json()
+
+    assert len(historial) == 2
+
+    assert historial[0]["estado_anterior"] is None
+    assert historial[0]["estado_nuevo"] == "pendiente"
+
+    assert historial[1]["estado_anterior"] == "pendiente"
+    assert historial[1]["estado_nuevo"] == "confirmado"
+
+
+def test_obtener_historial_pedido_inexistente_endpoint(client):
+    respuesta = client.get(
+        "/pedidos/99999/historial"
+    )
+
+    assert respuesta.status_code == 404
+
+
+def test_obtener_historial_otro_restaurante_endpoint(client, db):
+    restaurante = Restaurante(
+        id=2,
+        nombre="Otro restaurante",
+        telefono="3511111111",
+        direccion="Otra dirección",
+        activo=True
+    )
+
+    db.add(restaurante)
+    db.flush()
+
+    cliente = Cliente(
+        nombre="Cliente de otro restaurante",
+        telefono="3512222222",
+        direccion="Córdoba"
+    )
+
+    db.add(cliente)
+    db.flush()
+
+    asociar_cliente_restaurante(db, cliente.id, 2)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=2,
+        tipo_entrega="retiro",
+        estado="pendiente",
+        total=0
+    )
+
+    db.add(pedido)
+    db.flush()
+
+    respuesta = client.get(
+        f"/pedidos/{pedido.id}/historial"
+    )
+
+    assert respuesta.status_code == 404

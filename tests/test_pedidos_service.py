@@ -4,6 +4,7 @@ from app.models.producto import Producto
 from app.models.restaurante import Restaurante
 from app.models.detalle_pedido import DetallePedido
 from app.schemas.pedido import DetallePedidoCreate, PedidoCreate, DetallePedidoUpdate
+from app.models.historial_pedido import HistorialPedido
 from app.services.cliente_service import asociar_cliente_restaurante
 from app.services.pedido_service import (
     agregar_detalle,
@@ -51,6 +52,16 @@ def test_crear_pedido_desde_servicio(db):
     assert pedido.restaurante_id == 1
     assert pedido.total == 0
     assert pedido.estado == "pendiente"
+
+    historial = db.query(HistorialPedido).filter(
+        HistorialPedido.pedido_id == pedido.id
+    ).all()
+
+    assert len(historial) == 1
+    assert historial[0].estado_anterior is None
+    assert historial[0].estado_nuevo == "pendiente"
+
+
 
 
 def test_crear_pedido_rechaza_cliente_no_asociado(db):
@@ -1231,7 +1242,19 @@ def test_cambiar_estado_pedido_actualiza_estado(db):
 
     assert pedido_actualizado is not None
     assert pedido_actualizado.estado == "confirmado"
+    historial = db.query(HistorialPedido).filter(
+        HistorialPedido.pedido_id == pedido.id
+    ).order_by(
+        HistorialPedido.fecha_cambio
+    ).all()
 
+    assert len(historial) == 2
+
+    assert historial[0].estado_anterior is None
+    assert historial[0].estado_nuevo == "pendiente"
+
+    assert historial[1].estado_anterior == "pendiente"
+    assert historial[1].estado_nuevo == "confirmado"
 
 def test_cambiar_estado_pedido_rechaza_transicion_invalida(db):
     cliente = Cliente(

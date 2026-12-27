@@ -72,3 +72,12 @@ class PedidoResponse(BaseModel):
     direccion_entrega: str | None
     total: float
     detalles: list[DetallePedidoResponse]
+
+
+class HistorialPedidoResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    estado_anterior: str | None
+    estado_nuevo: str
+    fecha_cambio: datetime

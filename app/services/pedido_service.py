@@ -5,6 +5,7 @@ from app.models.pedido import Pedido
 from app.models.cliente import Cliente
 from app.models.producto import Producto
 from app.models.detalle_pedido import DetallePedido
+from app.models.historial_pedido import HistorialPedido
 
 from app.schemas.pedido import (
     PedidoCreate,
@@ -71,11 +72,21 @@ def cambiar_estado_pedido(
         pedido.estado,
         nuevo_estado,
         pedido.tipo_entrega
-):
+    ):
         return None
 
     try:
+        estado_anterior = pedido.estado
+
         pedido.estado = nuevo_estado
+
+        registro_historial = HistorialPedido(
+            pedido_id=pedido.id,
+            estado_anterior=estado_anterior,
+            estado_nuevo=nuevo_estado
+        )
+
+        db.add(registro_historial)
 
         db.commit()
         db.refresh(pedido)
@@ -115,6 +126,16 @@ def crear_pedido(
 
     try:
         db.add(nuevo_pedido)
+        db.flush()
+
+        historial_inicial = HistorialPedido(
+            pedido_id=nuevo_pedido.id,
+            estado_anterior=None,
+            estado_nuevo=nuevo_pedido.estado
+        )
+
+        db.add(historial_inicial)
+
         db.commit()
         db.refresh(nuevo_pedido)
 
@@ -308,4 +329,25 @@ def listar_pedidos(
 
     return consulta.order_by(
         Pedido.fecha.desc()
+    ).all()
+
+
+def obtener_historial_pedido(
+    db: Session,
+    pedido_id: int,
+    restaurante_id: int
+):
+    pedido = db.query(Pedido).filter(
+        Pedido.id == pedido_id,
+        Pedido.restaurante_id == restaurante_id
+    ).first()
+
+    if not pedido:
+        return None
+
+    return db.query(HistorialPedido).filter(
+        HistorialPedido.pedido_id == pedido_id
+    ).order_by(
+        HistorialPedido.fecha_cambio,
+        HistorialPedido.id
     ).all()

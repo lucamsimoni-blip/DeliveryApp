@@ -81,3 +81,10 @@ class Pedido(Base):
         back_populates="pedido",
         cascade="all, delete-orphan"
     )
+
+    historial = relationship(
+        "HistorialPedido",
+        back_populates="pedido",
+        cascade="all, delete-orphan",
+        order_by="HistorialPedido.fecha_cambio"
+    )

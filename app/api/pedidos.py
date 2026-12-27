@@ -10,7 +10,8 @@ from app.schemas.pedido import (
     DetallePedidoCreate,
     DetallePedidoUpdate,
     DetallePedidoResponse,
-    PedidoEstadoUpdate
+    PedidoEstadoUpdate,
+    HistorialPedidoResponse
 )
 
 from app.services.pedido_service import (
@@ -21,7 +22,8 @@ from app.services.pedido_service import (
     eliminar_detalle,
     obtener_pedido,
     listar_pedidos,
-    cambiar_estado_pedido
+    cambiar_estado_pedido,
+    obtener_historial_pedido
 )
 
 
@@ -227,3 +229,26 @@ def listar_pedidos_endpoint(
         restaurante_id=RESTAURANTE_ID,
         estado=estado
     )
+
+
+@router.get(
+    "/{pedido_id}/historial",
+    response_model=list[HistorialPedidoResponse]
+)
+def obtener_historial_pedido_endpoint(
+    pedido_id: int,
+    db: Session = Depends(get_db)
+):
+    historial = obtener_historial_pedido(
+        db,
+        pedido_id,
+        restaurante_id=RESTAURANTE_ID
+    )
+
+    if historial is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Pedido no encontrado"
+        )
+
+    return historial
