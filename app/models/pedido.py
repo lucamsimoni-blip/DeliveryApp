@@ -50,6 +50,26 @@ class Pedido(Base):
         nullable=False
     )
 
+    cancelado_por = Column(
+        String(20),
+        nullable=True
+    )
+
+    motivo_cancelacion = Column(
+        String(255),
+        nullable=True
+    )
+
+    fecha_cancelacion = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    solicitud_cancelacion = Column(
+        String(20),
+        nullable=True
+    )
+
     tipo_entrega = Column(
         String(20),
         nullable=False

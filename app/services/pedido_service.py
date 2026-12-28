@@ -6,6 +6,7 @@ from app.models.cliente import Cliente
 from app.models.producto import Producto
 from app.models.detalle_pedido import DetallePedido
 from app.models.historial_pedido import HistorialPedido
+from datetime import datetime, timezone
 
 from app.schemas.pedido import (
     PedidoCreate,
@@ -21,6 +22,12 @@ ESTADOS_PEDIDO = (
     "en_camino",
     "entregado",
     "cancelado"
+)
+
+ESTADOS_SOLICITUD_CANCELACION = (
+    "pendiente",
+    "aceptada",
+    "rechazada"
 )
 
 TRANSICIONES_PEDIDO = {
@@ -351,3 +358,90 @@ def obtener_historial_pedido(
         HistorialPedido.fecha_cambio,
         HistorialPedido.id
     ).all()
+
+
+def solicitar_cancelacion_pedido(
+    db: Session,
+    pedido_id: int,
+    restaurante_id: int
+):
+    pedido = db.query(Pedido).filter(
+        Pedido.id == pedido_id,
+        Pedido.restaurante_id == restaurante_id
+    ).first()
+
+    if not pedido:
+        return None
+
+    if pedido.estado not in (
+        "confirmado",
+        "preparando",
+        "listo",
+        "en_camino"
+    ):
+        return None
+
+    if pedido.solicitud_cancelacion == "pendiente":
+        return None
+
+    try:
+        pedido.solicitud_cancelacion = "pendiente"
+
+        db.commit()
+        db.refresh(pedido)
+
+    except Exception:
+        db.rollback()
+        raise
+
+    return pedido
+
+
+def cancelar_pedido_pendiente(
+    db: Session,
+    pedido_id: int,
+    restaurante_id: int,
+    motivo: str
+):
+    pedido = db.query(Pedido).filter(
+        Pedido.id == pedido_id,
+        Pedido.restaurante_id == restaurante_id
+    ).first()
+
+    if not pedido:
+        return None
+
+    if pedido.estado != "pendiente":
+        return None
+
+    if not motivo or not motivo.strip():
+        return None
+
+    motivo = motivo.strip()
+
+    if len(motivo) > 255:
+        return None
+
+    try:
+        pedido.estado = "cancelado"
+        pedido.cancelado_por = "cliente"
+        pedido.motivo_cancelacion = motivo
+        pedido.fecha_cancelacion = datetime.now(timezone.utc)
+        pedido.solicitud_cancelacion = None
+
+        historial = HistorialPedido(
+            pedido_id=pedido.id,
+            estado_anterior="pendiente",
+            estado_nuevo="cancelado"
+        )
+
+        db.add(historial)
+
+        db.commit()
+        db.refresh(pedido)
+
+    except Exception:
+        db.rollback()
+        raise
+
+    return pedido

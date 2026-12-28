@@ -13,7 +13,9 @@ from app.services.pedido_service import (
     eliminar_detalle,
     validar_transicion_estado,
     cambiar_estado_pedido,
+    solicitar_cancelacion_pedido,
     TRANSICIONES_PEDIDO,
+    cancelar_pedido_pendiente,
 )
 from tests.conftest import db
 
@@ -1406,3 +1408,464 @@ def test_cambiar_estado_retiro_desde_listo(db):
         db, pedido.id, 1, "entregado"
     )
     assert resultado_valido.estado == "entregado"
+
+
+def test_solicitar_cancelacion_pedido_actualiza_solicitud(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.commit()
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=restaurante.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456",
+        estado="confirmado",
+        total=1000
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = solicitar_cancelacion_pedido(
+        db,
+        pedido.id,
+        restaurante.id
+    )
+
+    assert resultado is not None
+    assert resultado.estado == "confirmado"
+    assert resultado.solicitud_cancelacion == "pendiente"
+
+
+def test_solicitar_cancelacion_pedido_inexistente_retorna_none(db):
+    resultado = solicitar_cancelacion_pedido(
+        db,
+        pedido_id=9999,
+        restaurante_id=1
+    )
+
+    assert resultado is None
+
+
+def test_solicitar_cancelacion_pedido_de_otro_restaurante_retorna_none(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.commit()
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=restaurante.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456",
+        estado="pendiente",
+        total=1000
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = solicitar_cancelacion_pedido(
+        db,
+        pedido_id=pedido.id,
+        restaurante_id=9999
+    )
+
+    assert resultado is None
+    assert pedido.solicitud_cancelacion is None
+
+
+def test_solicitar_cancelacion_pedido_entregado_retorna_none(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.commit()
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=restaurante.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456",
+        estado="entregado",
+        total=1000
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = solicitar_cancelacion_pedido(
+        db,
+        pedido.id,
+        restaurante.id
+    )
+
+    assert resultado is None
+    assert pedido.solicitud_cancelacion is None
+
+
+def test_solicitar_cancelacion_pedido_cancelado_retorna_none(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.commit()
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=restaurante.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456",
+        estado="cancelado",
+        total=1000
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = solicitar_cancelacion_pedido(
+        db,
+        pedido.id,
+        restaurante.id
+    )
+
+    assert resultado is None
+    assert pedido.solicitud_cancelacion is None
+
+
+def test_solicitar_cancelacion_pedido_con_solicitud_pendiente_retorna_none(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.commit()
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=restaurante.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456",
+        estado="confirmado",
+        solicitud_cancelacion="pendiente",
+        total=1000
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = solicitar_cancelacion_pedido(
+        db,
+        pedido.id,
+        restaurante.id
+    )
+
+    assert resultado is None
+    assert pedido.solicitud_cancelacion == "pendiente"
+
+
+def test_solicitar_cancelacion_pedido_pendiente_retorna_none(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.commit()
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=restaurante.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456",
+        estado="pendiente",
+        total=1000
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = solicitar_cancelacion_pedido(
+        db,
+        pedido.id,
+        restaurante.id
+    )
+
+    assert resultado is None
+    assert pedido.solicitud_cancelacion is None
+
+
+def test_cancelar_pedido_pendiente_actualiza_estado_y_registra_historial(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.flush()
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=restaurante.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456",
+        estado="pendiente",
+        total=1000
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = cancelar_pedido_pendiente(
+        db=db,
+        pedido_id=pedido.id,
+        restaurante_id=restaurante.id,
+        motivo="El cliente ya no necesita el pedido"
+    )
+
+    assert resultado is not None
+    assert resultado.estado == "cancelado"
+    assert resultado.cancelado_por == "cliente"
+    assert resultado.motivo_cancelacion == "El cliente ya no necesita el pedido"
+    assert resultado.fecha_cancelacion is not None
+    assert resultado.solicitud_cancelacion is None
+
+    historial = db.query(HistorialPedido).filter(
+        HistorialPedido.pedido_id == pedido.id
+    ).order_by(HistorialPedido.id).all()
+
+    assert historial[-1].estado_anterior == "pendiente"
+    assert historial[-1].estado_nuevo == "cancelado"
+
+
+def test_cancelar_pedido_confirmado_retorna_none(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.flush()
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=restaurante.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456",
+        estado="confirmado",
+        total=1000
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = cancelar_pedido_pendiente(
+        db,
+        pedido.id,
+        restaurante.id,
+        "El cliente cambió de opinión"
+    )
+
+    assert resultado is None
+    assert pedido.estado == "confirmado"
+    assert pedido.fecha_cancelacion is None
+
+
+def test_cancelar_pedido_inexistente_retorna_none(db):
+    resultado = cancelar_pedido_pendiente(
+        db=db,
+        pedido_id=9999,
+        restaurante_id=1,
+        motivo="Cancelación de prueba"
+    )
+
+    assert resultado is None
+
+
+def test_cancelar_pedido_de_otro_restaurante_retorna_none(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.flush()
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=restaurante.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456",
+        estado="pendiente",
+        total=1000
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = cancelar_pedido_pendiente(
+        db,
+        pedido.id,
+        restaurante_id=999,
+        motivo="Cancelación no autorizada"
+    )
+
+    assert resultado is None
+    assert pedido.estado == "pendiente"
+    assert pedido.fecha_cancelacion is None
+
+
+def test_cancelar_pedido_con_motivo_vacio_retorna_none(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.flush()
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=restaurante.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456",
+        estado="pendiente",
+        total=1000
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = cancelar_pedido_pendiente(
+        db,
+        pedido.id,
+        restaurante.id,
+        "   "
+    )
+
+    assert resultado is None
+    assert pedido.estado == "pendiente"
+    assert pedido.motivo_cancelacion is None
+
+
+def test_cancelar_pedido_con_motivo_muy_largo_retorna_none(db):
+    cliente = Cliente(
+        nombre="Juan Perez",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    restaurante = db.query(Restaurante).filter(
+        Restaurante.id == 1
+    ).first()
+
+    cliente.restaurantes.append(restaurante)
+
+    db.add(cliente)
+    db.flush()
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=restaurante.id,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Colon 456",
+        estado="pendiente",
+        total=1000
+    )
+
+    db.add(pedido)
+    db.commit()
+
+    resultado = cancelar_pedido_pendiente(
+        db,
+        pedido.id,
+        restaurante.id,
+        "A" * 256
+    )
+
+    assert resultado is None
+    assert pedido.estado == "pendiente"
+    assert pedido.motivo_cancelacion is None
