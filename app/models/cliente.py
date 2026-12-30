@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Table, ForeignKey
+
+from sqlalchemy import Column, Integer, String, Table, ForeignKey, Index
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -24,6 +25,12 @@ clientes_restaurantes = Table(
 )
 
 
+Index(
+    "idx_clientes_restaurantes_restaurante",
+    clientes_restaurantes.c.restaurante_id
+)
+
+
 class Cliente(Base):
     __tablename__ = "clientes"
 
@@ -37,10 +44,8 @@ class Cliente(Base):
         secondary=clientes_restaurantes,
         back_populates="clientes"
     )
-    
+
     pedidos = relationship(
         "Pedido",
         back_populates="cliente"
     )
-    
-    

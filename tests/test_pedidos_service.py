@@ -16,6 +16,7 @@ from app.services.pedido_service import (
     solicitar_cancelacion_pedido,
     TRANSICIONES_PEDIDO,
     cancelar_pedido_pendiente,
+    resolver_solicitud_cancelacion_pedido,
 )
 from tests.conftest import db
 
@@ -1869,3 +1870,338 @@ def test_cancelar_pedido_con_motivo_muy_largo_retorna_none(db):
     assert resultado is None
     assert pedido.estado == "pendiente"
     assert pedido.motivo_cancelacion is None
+
+
+def test_resolver_solicitud_cancelacion_aceptada(db):
+    cliente = Cliente(
+        nombre="Cliente Prueba",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        estado="confirmado",
+        total=1500,
+        solicitud_cancelacion="pendiente",
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Belgrano 123"
+    )
+
+    db.add(pedido)
+    db.commit()
+    db.refresh(pedido)
+
+    resultado = resolver_solicitud_cancelacion_pedido(
+        db=db,
+        pedido_id=pedido.id,
+        restaurante_id=1,
+        decision="aceptada",
+        motivo="El restaurante no puede completar el pedido."
+    )
+
+    # Verificar resolución de la solicitud
+    assert resultado is not None
+    assert resultado.estado == "cancelado"
+    assert resultado.solicitud_cancelacion == "aceptada"
+    assert resultado.cancelado_por == "restaurante"
+    assert resultado.motivo_cancelacion == (
+        "El restaurante no puede completar el pedido."
+    )
+    assert resultado.fecha_cancelacion is not None
+
+    # Verificar historial
+    historial = db.query(HistorialPedido).filter(
+        HistorialPedido.pedido_id == pedido.id
+    ).order_by(HistorialPedido.id).all()
+
+    assert len(historial) == 2
+
+    # Primer evento: resolución de solicitud
+    assert historial[0].tipo_evento == "solicitud_cancelacion"
+    assert historial[0].estado_anterior is None
+    assert historial[0].estado_nuevo is None
+    assert historial[0].detalle == (
+        "Solicitud aceptada: "
+        "El restaurante no puede completar el pedido."
+    )
+
+    # Segundo evento: cambio de estado
+    assert historial[1].tipo_evento == "cambio_estado"
+    assert historial[1].estado_anterior == "confirmado"
+    assert historial[1].estado_nuevo == "cancelado"
+
+
+def test_resolver_solicitud_cancelacion_rechazada(db):
+    cliente = Cliente(
+        nombre="Cliente Prueba",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        estado="confirmado",
+        total=1500,
+        solicitud_cancelacion="pendiente",
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Belgrano 123"
+    )
+
+    db.add(pedido)
+    db.commit()
+    db.refresh(pedido)
+
+    resultado = resolver_solicitud_cancelacion_pedido(
+        db=db,
+        pedido_id=pedido.id,
+        restaurante_id=1,
+        decision="rechazada",
+        motivo="El pedido ya está siendo preparado."
+    )
+
+    # Verificar que el pedido no fue cancelado
+    assert resultado is not None
+    assert resultado.estado == "confirmado"
+    assert resultado.solicitud_cancelacion == "rechazada"
+    assert resultado.cancelado_por is None
+    assert resultado.motivo_cancelacion is None
+    assert resultado.fecha_cancelacion is None
+
+    # Verificar historial
+    historial = db.query(HistorialPedido).filter(
+        HistorialPedido.pedido_id == pedido.id
+    ).order_by(HistorialPedido.id).all()
+
+    assert len(historial) == 1
+
+    assert historial[0].tipo_evento == "solicitud_cancelacion"
+    assert historial[0].estado_anterior is None
+    assert historial[0].estado_nuevo is None
+    assert historial[0].detalle == (
+        "Solicitud rechazada: "
+        "El pedido ya está siendo preparado."
+    )
+
+
+def test_resolver_solicitud_cancelacion_sin_solicitud_pendiente(db):
+    cliente = Cliente(
+        nombre="Cliente Prueba",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        estado="confirmado",
+        total=1500,
+        solicitud_cancelacion=None,
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Belgrano 123"
+    )
+
+    db.add(pedido)
+    db.commit()
+    db.refresh(pedido)
+
+    resultado = resolver_solicitud_cancelacion_pedido(
+        db=db,
+        pedido_id=pedido.id,
+        restaurante_id=1,
+        decision="aceptada",
+        motivo="Motivo de prueba."
+    )
+
+    assert resultado is None
+    assert pedido.estado == "confirmado"
+
+
+def test_resolver_solicitud_cancelacion_decision_invalida(db):
+    cliente = Cliente(
+        nombre="Cliente Prueba",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        estado="confirmado",
+        total=1500,
+        solicitud_cancelacion="pendiente",
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Belgrano 123"
+    )
+
+    db.add(pedido)
+    db.commit()
+    db.refresh(pedido)
+
+    resultado = resolver_solicitud_cancelacion_pedido(
+        db=db,
+        pedido_id=pedido.id,
+        restaurante_id=1,
+        decision="otra_decision",
+        motivo="Motivo de prueba."
+    )
+
+    assert resultado is None
+    assert pedido.estado == "confirmado"
+    assert pedido.solicitud_cancelacion == "pendiente"
+
+
+def test_resolver_solicitud_cancelacion_motivo_vacio(db):
+    cliente = Cliente(
+        nombre="Cliente Prueba",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        estado="confirmado",
+        total=1500,
+        solicitud_cancelacion="pendiente",
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Belgrano 123"
+    )
+
+    db.add(pedido)
+    db.commit()
+    db.refresh(pedido)
+
+    resultado = resolver_solicitud_cancelacion_pedido(
+        db=db,
+        pedido_id=pedido.id,
+        restaurante_id=1,
+        decision="rechazada",
+        motivo="   "
+    )
+
+    assert resultado is None
+    assert pedido.estado == "confirmado"
+    assert pedido.solicitud_cancelacion == "pendiente"
+
+
+def test_resolver_solicitud_cancelacion_restaurante_incorrecto(db):
+    cliente = Cliente(
+        nombre="Cliente Prueba",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        estado="confirmado",
+        total=1500,
+        solicitud_cancelacion="pendiente",
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Belgrano 123"
+    )
+
+    db.add(pedido)
+    db.commit()
+    db.refresh(pedido)
+
+    resultado = resolver_solicitud_cancelacion_pedido(
+        db=db,
+        pedido_id=pedido.id,
+        restaurante_id=2,
+        decision="aceptada",
+        motivo="Motivo de prueba."
+    )
+
+    assert resultado is None
+    assert pedido.estado == "confirmado"
+    assert pedido.solicitud_cancelacion == "pendiente"
+
+    historial = db.query(HistorialPedido).filter(
+        HistorialPedido.pedido_id == pedido.id
+    ).all()
+
+    assert len(historial) == 0
+
+
+def test_resolver_solicitud_cancelacion_pedido_inexistente(db):
+    resultado = resolver_solicitud_cancelacion_pedido(
+        db=db,
+        pedido_id=99999,
+        restaurante_id=1,
+        decision="aceptada",
+        motivo="Motivo de prueba."
+    )
+
+    assert resultado is None
+
+
+def test_resolver_solicitud_cancelacion_pedido_entregado_retorna_none(db):
+    cliente = Cliente(
+        nombre="Cliente Prueba",
+        telefono="3511234567",
+        direccion="Av. Belgrano 123"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    pedido = Pedido(
+        cliente_id=cliente.id,
+        restaurante_id=1,
+        estado="entregado",
+        total=1500,
+        solicitud_cancelacion="pendiente",
+        tipo_entrega="delivery",
+        direccion_entrega="Av. Belgrano 123"
+    )
+
+    db.add(pedido)
+    db.commit()
+    db.refresh(pedido)
+
+    resultado = resolver_solicitud_cancelacion_pedido(
+        db=db,
+        pedido_id=pedido.id,
+        restaurante_id=1,
+        decision="aceptada",
+        motivo="Solicitud fuera de plazo."
+    )
+
+    assert resultado is None
+    assert pedido.estado == "entregado"
+    assert pedido.solicitud_cancelacion == "pendiente"
+
+    historial = db.query(HistorialPedido).filter(
+        HistorialPedido.pedido_id == pedido.id
+    ).all()
+
+    assert len(historial) == 0

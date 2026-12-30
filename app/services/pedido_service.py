@@ -6,6 +6,7 @@ from app.models.cliente import Cliente
 from app.models.producto import Producto
 from app.models.detalle_pedido import DetallePedido
 from app.models.historial_pedido import HistorialPedido
+
 from datetime import datetime, timezone
 
 from app.schemas.pedido import (
@@ -13,6 +14,7 @@ from app.schemas.pedido import (
     DetallePedidoCreate,
     DetallePedidoUpdate
 )
+
 
 ESTADOS_PEDIDO = (
     "pendiente",
@@ -40,6 +42,7 @@ TRANSICIONES_PEDIDO = {
     "cancelado": ()
 }
 
+
 def validar_transicion_estado(
     estado_actual: str,
     nuevo_estado: str,
@@ -60,6 +63,7 @@ def validar_transicion_estado(
         return nuevo_estado in ("entregado", "cancelado")
 
     return True
+
 
 def cambiar_estado_pedido(
     db: Session,
@@ -84,7 +88,6 @@ def cambiar_estado_pedido(
 
     try:
         estado_anterior = pedido.estado
-
         pedido.estado = nuevo_estado
 
         registro_historial = HistorialPedido(
@@ -103,6 +106,7 @@ def cambiar_estado_pedido(
         raise
 
     return pedido
+
 
 def crear_pedido(
     db: Session,
@@ -186,7 +190,6 @@ def agregar_detalle(
     try:
         if detalle:
             detalle.cantidad += datos.cantidad
-
             detalle.subtotal = (
                 detalle.cantidad * detalle.precio_unitario
             )
@@ -218,7 +221,6 @@ def agregar_detalle(
     return detalle
 
 
-
 def actualizar_cantidad_detalle(
     db: Session,
     pedido_id: int,
@@ -247,7 +249,6 @@ def actualizar_cantidad_detalle(
 
     try:
         detalle.cantidad = datos.cantidad
-
         detalle.subtotal = (
             detalle.cantidad * detalle.precio_unitario
         )
@@ -319,6 +320,7 @@ def obtener_pedido(
         Pedido.id == pedido_id,
         Pedido.restaurante_id == restaurante_id
     ).first()
+
 
 def listar_pedidos(
     db: Session,
@@ -436,6 +438,80 @@ def cancelar_pedido_pendiente(
         )
 
         db.add(historial)
+
+        db.commit()
+        db.refresh(pedido)
+
+    except Exception:
+        db.rollback()
+        raise
+
+    return pedido
+
+
+def resolver_solicitud_cancelacion_pedido(
+    db: Session,
+    pedido_id: int,
+    restaurante_id: int,
+    decision: str,
+    motivo: str
+):
+    pedido = db.query(Pedido).filter(
+        Pedido.id == pedido_id,
+        Pedido.restaurante_id == restaurante_id
+    ).first()
+
+    if not pedido:
+        return None
+
+    if pedido.estado not in (
+        "confirmado",
+        "preparando",
+        "listo",
+        "en_camino"
+    ):
+        return None
+
+    if pedido.solicitud_cancelacion != "pendiente":
+        return None
+
+    if decision not in ("aceptada", "rechazada"):
+        return None
+
+    if not motivo or not motivo.strip():
+        return None
+
+    motivo = motivo.strip()
+
+    if len(motivo) > 255:
+        return None
+
+    try:
+        estado_anterior = pedido.estado
+        pedido.solicitud_cancelacion = decision
+
+        historial_solicitud = HistorialPedido(
+            pedido_id=pedido.id,
+            tipo_evento="solicitud_cancelacion",
+            detalle=f"Solicitud {decision}: {motivo}"
+        )
+
+        db.add(historial_solicitud)
+
+        if decision == "aceptada":
+            pedido.estado = "cancelado"
+            pedido.cancelado_por = "restaurante"
+            pedido.motivo_cancelacion = motivo
+            pedido.fecha_cancelacion = datetime.now(timezone.utc)
+
+            historial_estado = HistorialPedido(
+                pedido_id=pedido.id,
+                tipo_evento="cambio_estado",
+                estado_anterior=estado_anterior,
+                estado_nuevo="cancelado"
+            )
+
+            db.add(historial_estado)
 
         db.commit()
         db.refresh(pedido)

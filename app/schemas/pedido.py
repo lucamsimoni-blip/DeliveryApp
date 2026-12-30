@@ -61,6 +61,21 @@ class PedidoEstadoUpdate(BaseModel):
         "cancelado"
     ]
 
+class PedidoSolicitudCancelacionUpdate(BaseModel):
+    decision: Literal["aceptada", "rechazada"]
+    motivo: str = Field(min_length=1, max_length=255)
+
+    @model_validator(mode="after")
+    def validar_motivo(self):
+        self.motivo = self.motivo.strip()
+
+        if not self.motivo:
+            raise ValueError(
+                "El motivo es obligatorio"
+            )
+
+        return self
+
 class PedidoResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -78,6 +93,8 @@ class HistorialPedidoResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    tipo_evento: str
     estado_anterior: str | None
-    estado_nuevo: str
+    estado_nuevo: str | None
+    detalle: str | None
     fecha_cambio: datetime

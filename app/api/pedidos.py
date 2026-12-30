@@ -11,7 +11,8 @@ from app.schemas.pedido import (
     DetallePedidoUpdate,
     DetallePedidoResponse,
     PedidoEstadoUpdate,
-    HistorialPedidoResponse
+    HistorialPedidoResponse,
+    PedidoSolicitudCancelacionUpdate,
 )
 
 from app.services.pedido_service import (
@@ -23,7 +24,8 @@ from app.services.pedido_service import (
     obtener_pedido,
     listar_pedidos,
     cambiar_estado_pedido,
-    obtener_historial_pedido
+    obtener_historial_pedido,
+    resolver_solicitud_cancelacion_pedido
 )
 
 
@@ -252,3 +254,39 @@ def obtener_historial_pedido_endpoint(
         )
 
     return historial
+
+
+@router.patch(
+    "/{pedido_id}/solicitud-cancelacion",
+    response_model=PedidoResponse
+)
+def resolver_solicitud_cancelacion_endpoint(
+    pedido_id: int,
+    datos: PedidoSolicitudCancelacionUpdate,
+    db: Session = Depends(get_db)
+):
+    try:
+        pedido = resolver_solicitud_cancelacion_pedido(
+            db=db,
+            pedido_id=pedido_id,
+            restaurante_id=RESTAURANTE_ID,
+            decision=datos.decision,
+            motivo=datos.motivo
+        )
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Error al resolver la solicitud de cancelación"
+        )
+
+    if pedido is None:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "Pedido no encontrado o solicitud de cancelación "
+                "no válida"
+            )
+        )
+
+    return pedido

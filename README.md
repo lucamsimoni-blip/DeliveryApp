@@ -1,3 +1,4 @@
+
 # DeliveryApp
 
 API REST para la gestión de pedidos y operaciones de negocios gastronómicos, desarrollada con **Python, FastAPI y PostgreSQL**.
@@ -6,9 +7,9 @@ El proyecto busca construir una solución backend para restaurantes y negocios d
 
 ## Estado del proyecto
 
-Actualmente se encuentran implementados los módulos principales para la gestión de clientes, restaurantes, productos y pedidos, junto con el seguimiento de sus estados e historial de movimientos.
+Actualmente se encuentran implementados los módulos principales para la gestión de clientes, restaurantes, productos y pedidos, junto con el seguimiento de estados, historial de movimientos y gestión de solicitudes de cancelación.
 
-El desarrollo se encuentra en evolución, incorporando nuevas reglas de negocio, validaciones y pruebas automatizadas.
+El proyecto cuenta con una arquitectura por capas, pruebas automatizadas y migraciones de base de datos mediante Alembic.
 
 ## Tecnologías utilizadas
 
@@ -16,6 +17,7 @@ El desarrollo se encuentra en evolución, incorporando nuevas reglas de negocio,
 - **FastAPI:** framework para construir la API REST.
 - **PostgreSQL:** sistema gestor de base de datos relacional.
 - **SQLAlchemy:** ORM para interactuar con la base de datos.
+- **Alembic:** control de versiones y migraciones del esquema de base de datos.
 - **Pydantic:** validación y definición de esquemas de datos.
 - **Uvicorn:** servidor ASGI para ejecutar la aplicación.
 - **Psycopg:** controlador de conexión entre Python y PostgreSQL.
@@ -59,14 +61,16 @@ El desarrollo se encuentra en evolución, incorporando nuevas reglas de negocio,
 - Diferenciar el flujo de entrega a domicilio y retiro en el local.
 - Registrar automáticamente los cambios de estado.
 - Consultar el historial de movimientos de cada pedido.
+- Registrar eventos relacionados con las solicitudes de cancelación.
 
-### Cancelaciones
+### Gestión de cancelaciones
 
-- Implementar reglas de cancelación directa para pedidos pendientes.
-- Registrar solicitudes de cancelación para pedidos confirmados, en preparación, listos o en camino.
-- Registrar motivo, fecha y responsable de las cancelaciones directas de pedidos pendientes.
-
-*La gestión completa de aceptación y rechazo de solicitudes y su exposición mediante endpoints todavía se encuentra en desarrollo.*
+- Implementar cancelación directa para pedidos pendientes.
+- Permitir solicitar cancelaciones para pedidos confirmados, en preparación, listos o en camino.
+- Permitir que el restaurante acepte o rechace solicitudes de cancelación.
+- Registrar el motivo, la fecha y el responsable de las cancelaciones.
+- Registrar los eventos de resolución en el historial del pedido.
+- Validar que las solicitudes solo puedan resolverse en estados permitidos.
 
 ## Arquitectura y organización
 
@@ -77,13 +81,39 @@ El proyecto utiliza una arquitectura por capas para separar responsabilidades:
 - **Services:** lógica de negocio y operaciones sobre los datos.
 - **API / Routers:** definición de endpoints y manejo de solicitudes HTTP.
 
+## Migraciones de base de datos
+
+El proyecto utiliza **Alembic** para gestionar los cambios en el esquema de PostgreSQL.
+
+Para aplicar las migraciones pendientes:
+
+```bash
+alembic upgrade head
+```
+
+Para generar una nueva migración a partir de los cambios en los modelos:
+
+```bash
+alembic revision --autogenerate -m "descripcion del cambio"
+```
+
+Las migraciones deben revisarse antes de aplicarse, ya que la generación automática no garantiza que todas las operaciones sean correctas.
+
 ## Pruebas
 
 El proyecto cuenta con pruebas automatizadas utilizando Pytest.
 
-Se realizan pruebas sobre la lógica de negocio y los endpoints, incluyendo validaciones, operaciones CRUD, gestión de pedidos, transiciones de estado, historial y reglas de cancelación.
+Se realizan pruebas sobre la lógica de negocio y los endpoints, incluyendo:
 
-**Última ejecución completa:** 128 pruebas aprobadas.
+- Operaciones CRUD.
+- Validaciones de datos.
+- Gestión de pedidos.
+- Transiciones de estado.
+- Historial de movimientos.
+- Reglas de cancelación.
+- Aceptación y rechazo de solicitudes de cancelación.
+
+**Última ejecución completa:** 141 pruebas aprobadas.
 
 Para ejecutar las pruebas:
 
@@ -145,7 +175,13 @@ DB_PASSWORD=tu_contraseña
 
 Reemplazar los valores de ejemplo por las credenciales correspondientes de PostgreSQL.
 
-### 7. Ejecutar la aplicación
+### 7. Aplicar las migraciones
+
+```bash
+alembic upgrade head
+```
+
+### 8. Ejecutar la aplicación
 
 ```bash
 uvicorn app.main:app --reload
@@ -161,10 +197,9 @@ La documentación interactiva estará disponible en:
 
 ## Próximas mejoras
 
-- Completar el flujo de solicitudes de cancelación.
 - Implementar autenticación y autorización.
 - Reforzar el aislamiento de datos entre restaurantes.
-- Incorporar migraciones de base de datos.
 - Mejorar el manejo de errores y códigos de respuesta HTTP.
+- Incorporar pruebas adicionales de integración.
 - Desarrollar una interfaz de usuario.
 - Preparar el despliegue de la aplicación.

@@ -557,3 +557,101 @@ def test_obtener_historial_otro_restaurante_endpoint(client, db):
     )
 
     assert respuesta.status_code == 404
+
+
+def crear_pedido_con_solicitud_pendiente(client, db):
+    respuesta = crear_pedido_para_test(client, db)
+    pedido_id = respuesta.json()["id"]
+
+    pedido = db.query(Pedido).filter(
+        Pedido.id == pedido_id
+    ).first()
+
+    pedido.estado = "confirmado"
+    pedido.solicitud_cancelacion = "pendiente"
+
+    db.flush()
+
+    return pedido_id
+
+
+def test_resolver_solicitud_cancelacion_aceptada_endpoint(client, db):
+    pedido_id = crear_pedido_con_solicitud_pendiente(client, db)
+
+    respuesta = client.patch(
+        f"/pedidos/{pedido_id}/solicitud-cancelacion",
+        json={
+            "decision": "aceptada",
+            "motivo": "No hay disponibilidad."
+        }
+    )
+
+    assert respuesta.status_code == 200
+
+    datos = respuesta.json()
+
+    assert datos["estado"] == "cancelado"
+
+
+def test_resolver_solicitud_cancelacion_rechazada_endpoint(client, db):
+    pedido_id = crear_pedido_con_solicitud_pendiente(client, db)
+
+    respuesta = client.patch(
+        f"/pedidos/{pedido_id}/solicitud-cancelacion",
+        json={
+            "decision": "rechazada",
+            "motivo": "El pedido ya está en preparación."
+        }
+    )
+
+    assert respuesta.status_code == 200
+
+    datos = respuesta.json()
+
+    assert datos["estado"] == "confirmado"
+
+
+def test_resolver_solicitud_cancelacion_decision_invalida_endpoint(
+    client, db
+):
+    pedido_id = crear_pedido_con_solicitud_pendiente(client, db)
+
+    respuesta = client.patch(
+        f"/pedidos/{pedido_id}/solicitud-cancelacion",
+        json={
+            "decision": "otra",
+            "motivo": "Motivo de prueba."
+        }
+    )
+
+    assert respuesta.status_code == 422
+
+
+def test_resolver_solicitud_cancelacion_motivo_vacio_endpoint(
+    client, db
+):
+    pedido_id = crear_pedido_con_solicitud_pendiente(client, db)
+
+    respuesta = client.patch(
+        f"/pedidos/{pedido_id}/solicitud-cancelacion",
+        json={
+            "decision": "rechazada",
+            "motivo": "   "
+        }
+    )
+
+    assert respuesta.status_code == 422
+
+
+def test_resolver_solicitud_cancelacion_pedido_inexistente_endpoint(
+    client
+):
+    respuesta = client.patch(
+        "/pedidos/99999/solicitud-cancelacion",
+        json={
+            "decision": "aceptada",
+            "motivo": "Motivo de prueba."
+        }
+    )
+
+    assert respuesta.status_code == 404
