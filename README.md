@@ -28,12 +28,11 @@ El proyecto cuenta con una arquitectura por capas, pruebas automatizadas y migra
 
 ### Gestión de clientes
 
-- Registrar clientes.
-- Consultar clientes registrados.
-- Buscar clientes por ID.
-- Actualizar información.
-- Eliminar clientes.
-- Asociar clientes con restaurantes.
+- Registrar clientes como identidades globales, con DNI opcional y único.
+- Asociar clientes con múltiples restaurantes.
+- Guardar dirección y preferencias de forma independiente para cada restaurante.
+- Consultar y actualizar los datos de una asociación cliente-restaurante.
+- Mantener la dirección de entrega como snapshot en cada pedido.
 
 ### Gestión de productos
 
@@ -113,7 +112,7 @@ Se realizan pruebas sobre la lógica de negocio y los endpoints, incluyendo:
 - Reglas de cancelación.
 - Aceptación y rechazo de solicitudes de cancelación.
 
-**Última ejecución completa:** 141 pruebas aprobadas.
+La suite se ejecuta automáticamente mediante GitHub Actions en cada push a ramas de refactor y en pull requests hacia `main`.
 
 Para ejecutar las pruebas:
 
@@ -200,6 +199,7 @@ La documentación interactiva estará disponible en:
 - Implementar autenticación y autorización.
 - Reforzar el aislamiento de datos entre restaurantes.
 - Mejorar el manejo de errores y códigos de respuesta HTTP.
+- Incorporar autenticación y autorización por restaurante antes de considerar seguro el aislamiento multi-tenant.
 - Incorporar pruebas adicionales de integración.
 - Desarrollar una interfaz de usuario.
 - Preparar el despliegue de la aplicación.
