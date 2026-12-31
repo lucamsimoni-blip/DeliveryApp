@@ -17,9 +17,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     respuesta = client.post(
         "/pedidos/",
         json={
@@ -78,9 +75,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     respuesta = client.post(
         "/pedidos/",
         json={
@@ -103,9 +97,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -158,9 +149,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -220,9 +208,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -278,9 +263,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     respuesta_creacion = client.post(
         "/pedidos/",
         json={
@@ -322,9 +304,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     respuesta_creacion = client.post(
         "/pedidos/",
         json={
@@ -404,9 +383,6 @@ nombre="Cliente de prueba",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     respuesta = client.post(
         "/pedidos/",
         json={
@@ -530,6 +506,8 @@ def test_obtener_historial_otro_restaurante_endpoint(client, db):
     db.flush()
 
     cliente = crear_cliente_para_pedido(db,
+        asociar=False,
+        restaurante_id=2,
 nombre="Cliente de otro restaurante",
         telefono="3512222222",
         direccion="Córdoba"
@@ -538,7 +516,7 @@ nombre="Cliente de otro restaurante",
     db.add(cliente)
     db.flush()
 
-    asociar_cliente_restaurante(db, cliente.id, 2)
+    asociar_cliente_restaurante(db, cliente.id, 2, "Direccion de prueba")
 
     pedido = Pedido(
         cliente_id=cliente.id,
