@@ -1,34 +1,7 @@
-
-from sqlalchemy import Column, Integer, String, Table, ForeignKey, Index
+from sqlalchemy import Column, Integer, String, Text, ForeignKey, Index
 from sqlalchemy.orm import relationship
 
 from app.database import Base
-
-
-clientes_restaurantes = Table(
-    "clientes_restaurantes",
-    Base.metadata,
-
-    Column(
-        "cliente_id",
-        Integer,
-        ForeignKey("clientes.id", ondelete="CASCADE"),
-        primary_key=True
-    ),
-
-    Column(
-        "restaurante_id",
-        Integer,
-        ForeignKey("restaurantes.id", ondelete="CASCADE"),
-        primary_key=True
-    )
-)
-
-
-Index(
-    "idx_clientes_restaurantes_restaurante",
-    clientes_restaurantes.c.restaurante_id
-)
 
 
 class Cliente(Base):
@@ -37,15 +10,46 @@ class Cliente(Base):
     id = Column(Integer, primary_key=True, index=True)
     nombre = Column(String(100), nullable=False)
     telefono = Column(String(30), nullable=False)
-    direccion = Column(String(255), nullable=False)
+    dni = Column(String(20), nullable=True, unique=True)
 
-    restaurantes = relationship(
-        "Restaurante",
-        secondary=clientes_restaurantes,
-        back_populates="clientes"
+    relaciones_restaurantes = relationship(
+        "ClienteRestaurante",
+        back_populates="cliente",
+        cascade="all, delete-orphan",
     )
 
     pedidos = relationship(
         "Pedido",
-        back_populates="cliente"
+        back_populates="cliente",
+    )
+
+
+class ClienteRestaurante(Base):
+    __tablename__ = "clientes_restaurantes"
+
+    cliente_id = Column(
+        Integer,
+        ForeignKey("clientes.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    restaurante_id = Column(
+        Integer,
+        ForeignKey("restaurantes.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+    direccion = Column(String(255), nullable=False)
+    preferencias = Column(Text, nullable=True)
+
+    cliente = relationship(
+        "Cliente",
+        back_populates="relaciones_restaurantes",
+    )
+    restaurante = relationship(
+        "Restaurante",
+        back_populates="relaciones_clientes",
+    )
+
+    __table_args__ = (
+        Index("idx_clientes_restaurantes_restaurante", "restaurante_id"),
     )
