@@ -20,9 +20,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = Pedido(
         cliente_id=cliente.id,
         restaurante_id=1,
@@ -58,9 +55,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = Pedido(
         cliente_id=cliente.id,
         restaurante_id=1,
@@ -94,9 +88,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = Pedido(
         cliente_id=cliente.id,
         restaurante_id=1,
@@ -127,9 +118,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = Pedido(
         cliente_id=cliente.id,
         restaurante_id=1,
