@@ -104,9 +104,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto
     producto = Producto(
         restaurante_id=1,
@@ -163,9 +160,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto
     producto = Producto(
         restaurante_id=1,
@@ -237,9 +231,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear productos
     hamburguesa = Producto(
         restaurante_id=1,
@@ -323,9 +314,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto no disponible
     producto = Producto(
         restaurante_id=1,
@@ -390,9 +378,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto perteneciente al restaurante 2
     producto = Producto(
         restaurante_id=otro_restaurante.id,
@@ -445,9 +430,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto
     producto = Producto(
         restaurante_id=1,
@@ -504,9 +486,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto
     producto = Producto(
         restaurante_id=1,
@@ -569,9 +548,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     hamburguesa = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -643,9 +619,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -707,9 +680,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -769,9 +739,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = crear_pedido(
         db,
         PedidoCreate(
@@ -804,9 +771,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -873,9 +837,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     hamburguesa = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -948,9 +909,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -1004,9 +962,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -1064,9 +1019,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = crear_pedido(
         db,
         PedidoCreate(
@@ -1098,9 +1050,6 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
