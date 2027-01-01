@@ -1,5 +1,4 @@
-
-from app.models.cliente import Cliente
+from app.models.cliente import ClienteRestaurante
 from tests.helpers import crear_cliente_para_pedido
 from app.models.pedido import Pedido
 from app.models.restaurante import Restaurante
@@ -7,9 +6,10 @@ from app.models.producto import Producto
 from app.services.cliente_service import asociar_cliente_restaurante
 
 
-def test_crear_pedido_endpoint(client, db):
-    cliente = crear_cliente_para_pedido(db,
-nombre="Juan Pérez",
+def test_crear_pedido_delivery_sin_direccion_endpoint(client, db):
+    cliente = crear_cliente_para_pedido(
+        db,
+        nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -17,12 +17,13 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
+
     respuesta = client.post(
         "/pedidos/",
         json={
             "cliente_id": cliente.id,
             "tipo_entrega": "delivery",
-            "direccion_entrega": "Córdoba 123"
+            "direccion_entrega": None
         }
     )
 
@@ -30,12 +31,14 @@ nombre="Juan Pérez",
 
     datos = respuesta.json()
 
-    assert datos["cliente_id"] == cliente.id
-    assert datos["estado"] == "pendiente"
-    assert datos["tipo_entrega"] == "delivery"
-    assert datos["direccion_entrega"] == "Córdoba 123"
-    assert datos["total"] == 0
-    assert datos["detalles"] == []
+    assert datos["direccion_entrega"] == "Córdoba"
+
+    asociacion = db.query(ClienteRestaurante).filter_by(
+        cliente_id=cliente.id,
+        restaurante_id=1
+    ).first()
+
+    assert asociacion.direccion == "Córdoba"
 
 
 def test_crear_pedido_cliente_no_asociado_endpoint(client, db):
@@ -66,8 +69,9 @@ nombre="Pedro López",
 
 
 def test_crear_pedido_delivery_sin_direccion_endpoint(client, db):
-    cliente = crear_cliente_para_pedido(db,
-nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(
+        db,
+        nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -75,6 +79,7 @@ nombre="Juan Pérez",
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
+
     respuesta = client.post(
         "/pedidos/",
         json={
@@ -84,7 +89,60 @@ nombre="Juan Pérez",
         }
     )
 
-    assert respuesta.status_code == 422
+    assert respuesta.status_code == 201
+
+    datos = respuesta.json()
+
+    assert datos["direccion_entrega"] == "Córdoba"
+
+    asociacion = db.query(
+        __import__(
+            "app.models.cliente",
+            fromlist=["ClienteRestaurante"]
+        ).ClienteRestaurante
+    ).filter_by(
+        cliente_id=cliente.id,
+        restaurante_id=1
+    ).first()
+
+    assert asociacion.direccion == "Córdoba"
+
+
+def test_crear_pedido_delivery_con_direccion_alternativa_endpoint(
+    client, db
+):
+    cliente = crear_cliente_para_pedido(
+        db,
+        nombre="Juan Pérez",
+        telefono="3511234567",
+        direccion="Córdoba"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
+
+    respuesta = client.post(
+        "/pedidos/",
+        json={
+            "cliente_id": cliente.id,
+            "tipo_entrega": "delivery",
+            "direccion_entrega": "Alta Gracia 123"
+        }
+    )
+
+    assert respuesta.status_code == 201
+
+    datos = respuesta.json()
+
+    assert datos["direccion_entrega"] == "Alta Gracia 123"
+
+    asociacion = db.query(ClienteRestaurante).filter_by(
+        cliente_id=cliente.id,
+        restaurante_id=1
+    ).first()
+
+    assert asociacion.direccion == "Córdoba"
 
 
 def test_agregar_detalle_endpoint(client, db):

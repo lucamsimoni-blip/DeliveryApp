@@ -128,11 +128,20 @@ def crear_pedido(
     if asociacion is None:
         return None
 
+    direccion_entrega = None
+
+    if datos.tipo_entrega == "delivery":
+        direccion_entrega = (
+            datos.direccion_entrega
+            if datos.direccion_entrega is not None
+            else asociacion.direccion
+        )
+
     nuevo_pedido = Pedido(
         cliente_id=cliente.id,
         restaurante_id=restaurante_id,
         tipo_entrega=datos.tipo_entrega,
-        direccion_entrega=datos.direccion_entrega,
+        direccion_entrega=direccion_entrega,
         estado="pendiente",
         total=0
     )
