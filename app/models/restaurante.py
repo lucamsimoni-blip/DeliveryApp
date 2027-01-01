@@ -2,7 +2,6 @@ from sqlalchemy import Column, Integer, String, Boolean
 from sqlalchemy.orm import relationship
 
 from app.database import Base
-from app.models.cliente import clientes_restaurantes
 
 
 class Restaurante(Base):
@@ -16,16 +15,13 @@ class Restaurante(Base):
 
     productos = relationship(
         "Producto",
-        back_populates="restaurante"
+        back_populates="restaurante",
     )
-
-    clientes = relationship(
-        "Cliente",
-        secondary=clientes_restaurantes,
-        back_populates="restaurantes"
+    relaciones_clientes = relationship(
+        "ClienteRestaurante",
+        back_populates="restaurante",
     )
-    
     pedidos = relationship(
         "Pedido",
-        back_populates="restaurante"
+        back_populates="restaurante",
     )

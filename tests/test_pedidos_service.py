@@ -1,4 +1,5 @@
 from app.models.cliente import Cliente
+from tests.helpers import crear_cliente_para_pedido
 from app.models.pedido import Pedido
 from app.models.producto import Producto
 from app.models.restaurante import Restaurante
@@ -23,8 +24,8 @@ from tests.conftest import db
 
 
 def test_crear_pedido_desde_servicio(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -32,8 +33,6 @@ def test_crear_pedido_desde_servicio(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.commit()
@@ -68,8 +67,9 @@ def test_crear_pedido_desde_servicio(db):
 
 
 def test_crear_pedido_rechaza_cliente_no_asociado(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+        asociar=False,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -95,8 +95,8 @@ def test_crear_pedido_rechaza_cliente_no_asociado(db):
 def test_agregar_detalle_actualiza_subtotal_y_total(db):
 
     # Arrange: crear cliente y asociarlo al restaurante
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -104,9 +104,6 @@ def test_agregar_detalle_actualiza_subtotal_y_total(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto
     producto = Producto(
         restaurante_id=1,
@@ -154,8 +151,8 @@ def test_agregar_detalle_actualiza_subtotal_y_total(db):
 
 def test_agregar_mismo_producto_acumula_cantidad(db):
     # Arrange: preparar cliente
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -163,9 +160,6 @@ def test_agregar_mismo_producto_acumula_cantidad(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto
     producto = Producto(
         restaurante_id=1,
@@ -228,8 +222,8 @@ def test_agregar_mismo_producto_acumula_cantidad(db):
 
 def test_agregar_productos_diferentes_actualiza_total(db):
     # Arrange: crear cliente
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -237,9 +231,6 @@ def test_agregar_productos_diferentes_actualiza_total(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear productos
     hamburguesa = Producto(
         restaurante_id=1,
@@ -314,8 +305,8 @@ def test_agregar_productos_diferentes_actualiza_total(db):
 
 def test_agregar_producto_no_disponible_retorna_none(db):
     # Arrange: crear cliente
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -323,9 +314,6 @@ def test_agregar_producto_no_disponible_retorna_none(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto no disponible
     producto = Producto(
         restaurante_id=1,
@@ -381,8 +369,8 @@ def test_agregar_producto_de_otro_restaurante_retorna_none(db):
     db.flush()
 
     # Crear cliente asociado al restaurante 1
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -390,9 +378,6 @@ def test_agregar_producto_de_otro_restaurante_retorna_none(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto perteneciente al restaurante 2
     producto = Producto(
         restaurante_id=otro_restaurante.id,
@@ -436,8 +421,8 @@ def test_agregar_producto_de_otro_restaurante_retorna_none(db):
 
 def test_agregar_detalle_a_pedido_confirmado_retorna_none(db):
     # Arrange: crear cliente
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -445,9 +430,6 @@ def test_agregar_detalle_a_pedido_confirmado_retorna_none(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto
     producto = Producto(
         restaurante_id=1,
@@ -495,8 +477,8 @@ def test_agregar_detalle_a_pedido_confirmado_retorna_none(db):
 
 def test_actualizar_cantidad_detalle_recalcula_subtotal_y_total(db):
     # Arrange: crear cliente
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -504,9 +486,6 @@ def test_actualizar_cantidad_detalle_recalcula_subtotal_y_total(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     # Crear producto
     producto = Producto(
         restaurante_id=1,
@@ -560,8 +539,8 @@ def test_actualizar_cantidad_detalle_recalcula_subtotal_y_total(db):
 
 
 def test_actualizar_cantidad_detalle_conserva_total_de_otros_productos(db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -569,9 +548,6 @@ def test_actualizar_cantidad_detalle_conserva_total_de_otros_productos(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     hamburguesa = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -634,8 +610,8 @@ def test_actualizar_cantidad_detalle_conserva_total_de_otros_productos(db):
 
 
 def test_actualizar_detalle_conserva_precio_historico(db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -643,9 +619,6 @@ def test_actualizar_detalle_conserva_precio_historico(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -698,8 +671,8 @@ def test_actualizar_detalle_conserva_precio_historico(db):
 
 
 def test_actualizar_detalle_pedido_confirmado_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -707,9 +680,6 @@ def test_actualizar_detalle_pedido_confirmado_retorna_none(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -760,8 +730,8 @@ def test_actualizar_detalle_pedido_confirmado_retorna_none(db):
 
 
 def test_actualizar_detalle_inexistente_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -769,9 +739,6 @@ def test_actualizar_detalle_inexistente_retorna_none(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = crear_pedido(
         db,
         PedidoCreate(
@@ -795,8 +762,8 @@ def test_actualizar_detalle_inexistente_retorna_none(db):
 
 
 def test_actualizar_detalle_de_otro_pedido_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -804,9 +771,6 @@ def test_actualizar_detalle_de_otro_pedido_retorna_none(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -864,8 +828,8 @@ def test_actualizar_detalle_de_otro_pedido_retorna_none(db):
 
 
 def test_eliminar_detalle_recalcula_total_pedido(db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -873,9 +837,6 @@ def test_eliminar_detalle_recalcula_total_pedido(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     hamburguesa = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -939,8 +900,8 @@ def test_eliminar_detalle_recalcula_total_pedido(db):
 
 
 def test_eliminar_ultimo_detalle_deja_total_en_cero(db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -948,9 +909,6 @@ def test_eliminar_ultimo_detalle_deja_total_en_cero(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -995,8 +953,8 @@ def test_eliminar_ultimo_detalle_deja_total_en_cero(db):
 
 
 def test_eliminar_detalle_pedido_confirmado_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -1004,9 +962,6 @@ def test_eliminar_detalle_pedido_confirmado_retorna_none(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -1055,8 +1010,8 @@ def test_eliminar_detalle_pedido_confirmado_retorna_none(db):
 
 
 def test_eliminar_detalle_inexistente_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -1064,9 +1019,6 @@ def test_eliminar_detalle_inexistente_retorna_none(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = crear_pedido(
         db,
         PedidoCreate(
@@ -1089,8 +1041,8 @@ def test_eliminar_detalle_inexistente_retorna_none(db):
 
 
 def test_eliminar_detalle_de_otro_pedido_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -1098,9 +1050,6 @@ def test_eliminar_detalle_de_otro_pedido_retorna_none(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -1209,8 +1158,8 @@ def test_estado_desconocido_no_permite_transiciones():
 
 
 def test_cambiar_estado_pedido_actualiza_estado(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1218,8 +1167,6 @@ def test_cambiar_estado_pedido_actualiza_estado(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.commit()
@@ -1260,8 +1207,8 @@ def test_cambiar_estado_pedido_actualiza_estado(db):
     assert historial[1].estado_nuevo == "confirmado"
 
 def test_cambiar_estado_pedido_rechaza_transicion_invalida(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1270,7 +1217,6 @@ def test_cambiar_estado_pedido_rechaza_transicion_invalida(db):
         Restaurante.id == 1
     ).first()
 
-    cliente.restaurantes.append(restaurante)
     db.add(cliente)
     db.commit()
 
@@ -1307,8 +1253,8 @@ def test_cambiar_estado_pedido_inexistente_retorna_none(db):
 
 
 def test_cambiar_estado_pedido_de_otro_restaurante_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1317,7 +1263,6 @@ def test_cambiar_estado_pedido_de_otro_restaurante_retorna_none(db):
         Restaurante.id == 1
     ).first()
 
-    cliente.restaurantes.append(restaurante)
     db.add(cliente)
     db.commit()
 
@@ -1343,8 +1288,8 @@ def test_cambiar_estado_pedido_de_otro_restaurante_retorna_none(db):
 
 
 def test_cambiar_estado_delivery_desde_listo(db):
-    cliente = Cliente(
-        nombre="Cliente delivery",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente delivery",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -1353,7 +1298,6 @@ def test_cambiar_estado_delivery_desde_listo(db):
     db.refresh(cliente)
 
     restaurante = db.query(Restaurante).filter_by(id=1).first()
-    cliente.restaurantes.append(restaurante)
     db.commit()
 
     datos = PedidoCreate(
@@ -1378,8 +1322,8 @@ def test_cambiar_estado_delivery_desde_listo(db):
 
 
 def test_cambiar_estado_retiro_desde_listo(db):
-    cliente = Cliente(
-        nombre="Cliente retiro",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente retiro",
         telefono="3519876543",
         direccion="Alta Gracia"
     )
@@ -1388,7 +1332,6 @@ def test_cambiar_estado_retiro_desde_listo(db):
     db.refresh(cliente)
 
     restaurante = db.query(Restaurante).filter_by(id=1).first()
-    cliente.restaurantes.append(restaurante)
     db.commit()
 
     datos = PedidoCreate(
@@ -1412,8 +1355,8 @@ def test_cambiar_estado_retiro_desde_listo(db):
 
 
 def test_solicitar_cancelacion_pedido_actualiza_solicitud(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1421,8 +1364,6 @@ def test_solicitar_cancelacion_pedido_actualiza_solicitud(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.commit()
@@ -1461,8 +1402,8 @@ def test_solicitar_cancelacion_pedido_inexistente_retorna_none(db):
 
 
 def test_solicitar_cancelacion_pedido_de_otro_restaurante_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1470,8 +1411,6 @@ def test_solicitar_cancelacion_pedido_de_otro_restaurante_retorna_none(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.commit()
@@ -1499,8 +1438,8 @@ def test_solicitar_cancelacion_pedido_de_otro_restaurante_retorna_none(db):
 
 
 def test_solicitar_cancelacion_pedido_entregado_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1508,8 +1447,6 @@ def test_solicitar_cancelacion_pedido_entregado_retorna_none(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.commit()
@@ -1537,8 +1474,8 @@ def test_solicitar_cancelacion_pedido_entregado_retorna_none(db):
 
 
 def test_solicitar_cancelacion_pedido_cancelado_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1546,8 +1483,6 @@ def test_solicitar_cancelacion_pedido_cancelado_retorna_none(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.commit()
@@ -1575,8 +1510,8 @@ def test_solicitar_cancelacion_pedido_cancelado_retorna_none(db):
 
 
 def test_solicitar_cancelacion_pedido_con_solicitud_pendiente_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1584,8 +1519,6 @@ def test_solicitar_cancelacion_pedido_con_solicitud_pendiente_retorna_none(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.commit()
@@ -1614,8 +1547,8 @@ def test_solicitar_cancelacion_pedido_con_solicitud_pendiente_retorna_none(db):
 
 
 def test_solicitar_cancelacion_pedido_pendiente_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1623,8 +1556,6 @@ def test_solicitar_cancelacion_pedido_pendiente_retorna_none(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.commit()
@@ -1652,8 +1583,8 @@ def test_solicitar_cancelacion_pedido_pendiente_retorna_none(db):
 
 
 def test_cancelar_pedido_pendiente_actualiza_estado_y_registra_historial(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1661,8 +1592,6 @@ def test_cancelar_pedido_pendiente_actualiza_estado_y_registra_historial(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.flush()
@@ -1702,8 +1631,8 @@ def test_cancelar_pedido_pendiente_actualiza_estado_y_registra_historial(db):
 
 
 def test_cancelar_pedido_confirmado_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1711,8 +1640,6 @@ def test_cancelar_pedido_confirmado_retorna_none(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.flush()
@@ -1753,8 +1680,8 @@ def test_cancelar_pedido_inexistente_retorna_none(db):
 
 
 def test_cancelar_pedido_de_otro_restaurante_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1762,8 +1689,6 @@ def test_cancelar_pedido_de_otro_restaurante_retorna_none(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.flush()
@@ -1793,8 +1718,8 @@ def test_cancelar_pedido_de_otro_restaurante_retorna_none(db):
 
 
 def test_cancelar_pedido_con_motivo_vacio_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1802,8 +1727,6 @@ def test_cancelar_pedido_con_motivo_vacio_retorna_none(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.flush()
@@ -1833,8 +1756,8 @@ def test_cancelar_pedido_con_motivo_vacio_retorna_none(db):
 
 
 def test_cancelar_pedido_con_motivo_muy_largo_retorna_none(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1842,8 +1765,6 @@ def test_cancelar_pedido_con_motivo_muy_largo_retorna_none(db):
     restaurante = db.query(Restaurante).filter(
         Restaurante.id == 1
     ).first()
-
-    cliente.restaurantes.append(restaurante)
 
     db.add(cliente)
     db.flush()
@@ -1873,8 +1794,8 @@ def test_cancelar_pedido_con_motivo_muy_largo_retorna_none(db):
 
 
 def test_resolver_solicitud_cancelacion_aceptada(db):
-    cliente = Cliente(
-        nombre="Cliente Prueba",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente Prueba",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1938,8 +1859,8 @@ def test_resolver_solicitud_cancelacion_aceptada(db):
 
 
 def test_resolver_solicitud_cancelacion_rechazada(db):
-    cliente = Cliente(
-        nombre="Cliente Prueba",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente Prueba",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -1995,8 +1916,8 @@ def test_resolver_solicitud_cancelacion_rechazada(db):
 
 
 def test_resolver_solicitud_cancelacion_sin_solicitud_pendiente(db):
-    cliente = Cliente(
-        nombre="Cliente Prueba",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente Prueba",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -2032,8 +1953,8 @@ def test_resolver_solicitud_cancelacion_sin_solicitud_pendiente(db):
 
 
 def test_resolver_solicitud_cancelacion_decision_invalida(db):
-    cliente = Cliente(
-        nombre="Cliente Prueba",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente Prueba",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -2070,8 +1991,8 @@ def test_resolver_solicitud_cancelacion_decision_invalida(db):
 
 
 def test_resolver_solicitud_cancelacion_motivo_vacio(db):
-    cliente = Cliente(
-        nombre="Cliente Prueba",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente Prueba",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -2108,8 +2029,8 @@ def test_resolver_solicitud_cancelacion_motivo_vacio(db):
 
 
 def test_resolver_solicitud_cancelacion_restaurante_incorrecto(db):
-    cliente = Cliente(
-        nombre="Cliente Prueba",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente Prueba",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -2164,8 +2085,8 @@ def test_resolver_solicitud_cancelacion_pedido_inexistente(db):
 
 
 def test_resolver_solicitud_cancelacion_pedido_entregado_retorna_none(db):
-    cliente = Cliente(
-        nombre="Cliente Prueba",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente Prueba",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )

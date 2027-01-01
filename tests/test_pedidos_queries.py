@@ -1,4 +1,5 @@
 from app.models.cliente import Cliente
+from tests.helpers import crear_cliente_para_pedido
 from app.models.pedido import Pedido
 from app.models.restaurante import Restaurante
 from app.services.cliente_service import asociar_cliente_restaurante
@@ -10,8 +11,8 @@ from tests.conftest import db
 def test_obtener_pedido_por_id(db):
     from app.services.pedido_service import obtener_pedido
 
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -19,9 +20,6 @@ def test_obtener_pedido_por_id(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = Pedido(
         cliente_id=cliente.id,
         restaurante_id=1,
@@ -48,8 +46,8 @@ def test_obtener_pedido_por_id(db):
 def test_obtener_pedido_de_otro_restaurante_retorna_none(db):
     from app.services.pedido_service import obtener_pedido
 
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -57,9 +55,6 @@ def test_obtener_pedido_de_otro_restaurante_retorna_none(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = Pedido(
         cliente_id=cliente.id,
         restaurante_id=1,
@@ -84,8 +79,8 @@ def test_obtener_pedido_de_otro_restaurante_retorna_none(db):
 def test_listar_pedidos_por_restaurante(db):
     from app.services.pedido_service import listar_pedidos
 
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -93,9 +88,6 @@ def test_listar_pedidos_por_restaurante(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = Pedido(
         cliente_id=cliente.id,
         restaurante_id=1,
@@ -117,8 +109,8 @@ def test_listar_pedidos_por_restaurante(db):
 def test_listar_pedidos_excluye_otros_restaurantes(db):
     from app.services.pedido_service import listar_pedidos
 
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -126,9 +118,6 @@ def test_listar_pedidos_excluye_otros_restaurantes(db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     pedido = Pedido(
         cliente_id=cliente.id,
         restaurante_id=1,
@@ -148,17 +137,14 @@ def test_listar_pedidos_excluye_otros_restaurantes(db):
 def test_listar_pedidos_filtrados_por_estado(db):
     from app.services.pedido_service import listar_pedidos
 
-    cliente = Cliente(
-        nombre="Cliente de prueba",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente de prueba",
         telefono="3511111111",
         direccion="Calle Falsa 123"
     )
     db.add(cliente)
     db.flush()
 
-    cliente.restaurantes.append(
-        db.query(Restaurante).filter_by(id=1).first()
-    )
     db.flush()
 
     pedido_pendiente = Pedido(
@@ -193,17 +179,14 @@ def test_listar_pedidos_filtrados_por_estado(db):
 def test_listar_pedidos_cancelados(db):
     from app.services.pedido_service import listar_pedidos
 
-    cliente = Cliente(
-        nombre="Cliente de prueba",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente de prueba",
         telefono="3511111111",
             direccion="Calle de prueba 123"
     )
     db.add(cliente)
     db.flush()
 
-    cliente.restaurantes.append(
-        db.query(Restaurante).filter_by(id=1).first()
-    )
     db.flush()
 
     pedido_cancelado = Pedido(

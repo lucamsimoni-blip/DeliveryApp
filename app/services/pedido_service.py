@@ -2,7 +2,7 @@
 from sqlalchemy.orm import Session
 
 from app.models.pedido import Pedido
-from app.models.cliente import Cliente
+from app.models.cliente import Cliente, ClienteRestaurante
 from app.models.producto import Producto
 from app.models.detalle_pedido import DetallePedido
 from app.models.historial_pedido import HistorialPedido
@@ -120,17 +120,28 @@ def crear_pedido(
     if not cliente:
         return None
 
-    if not any(
-        restaurante.id == restaurante_id
-        for restaurante in cliente.restaurantes
-    ):
+    asociacion = db.query(ClienteRestaurante).filter(
+        ClienteRestaurante.cliente_id == cliente.id,
+        ClienteRestaurante.restaurante_id == restaurante_id,
+    ).first()
+
+    if asociacion is None:
         return None
+
+    direccion_entrega = None
+
+    if datos.tipo_entrega == "delivery":
+        direccion_entrega = (
+            datos.direccion_entrega
+            if datos.direccion_entrega is not None
+            else asociacion.direccion
+        )
 
     nuevo_pedido = Pedido(
         cliente_id=cliente.id,
         restaurante_id=restaurante_id,
         tipo_entrega=datos.tipo_entrega,
-        direccion_entrega=datos.direccion_entrega,
+        direccion_entrega=direccion_entrega,
         estado="pendiente",
         total=0
     )

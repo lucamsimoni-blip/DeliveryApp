@@ -1,4 +1,5 @@
 from app.models.cliente import Cliente
+from tests.helpers import crear_cliente_para_pedido
 from app.models.pedido import Pedido
 from app.models.producto import Producto
 from app.models.restaurante import Restaurante
@@ -10,8 +11,8 @@ import pytest
 
 
 def test_crear_pedido_asociado_a_cliente_y_restaurante(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -41,8 +42,8 @@ def test_crear_pedido_asociado_a_cliente_y_restaurante(db):
 
 
 def test_pedido_rechaza_total_negativo(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -68,8 +69,8 @@ def test_pedido_rechaza_total_negativo(db):
 
 
 def test_detalle_pedido_rechaza_cantidad_cero(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -115,8 +116,8 @@ def test_detalle_pedido_rechaza_cantidad_cero(db):
 
 
 def test_detalle_pedido_rechaza_precio_negativo(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )
@@ -162,8 +163,8 @@ def test_detalle_pedido_rechaza_precio_negativo(db):
 
 
 def test_detalle_pedido_rechaza_subtotal_negativo(db):
-    cliente = Cliente(
-        nombre="Juan Perez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Perez",
         telefono="3511234567",
         direccion="Av. Belgrano 123"
     )

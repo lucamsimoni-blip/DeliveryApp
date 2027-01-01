@@ -1,4 +1,4 @@
-from app.models.cliente import Cliente
+from app.models.cliente import Cliente, ClienteRestaurante
 from app.models.producto import Producto
 from app.models.restaurante import Restaurante
 from app.models.pedido import Pedido

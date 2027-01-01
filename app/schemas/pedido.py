@@ -37,13 +37,14 @@ class PedidoCreate(BaseModel):
 
     @model_validator(mode="after")
     def validar_direccion(self):
-        if self.tipo_entrega == "delivery" and (
-            not self.direccion_entrega
-            or not self.direccion_entrega.strip()
-        ):
-            raise ValueError(
-                "La dirección es obligatoria para pedidos delivery"
-            )
+        if self.tipo_entrega == "delivery":
+            if self.direccion_entrega is not None:
+                self.direccion_entrega = self.direccion_entrega.strip()
+
+                if not self.direccion_entrega:
+                    raise ValueError(
+                        "La dirección no puede estar vacía"
+                    )
 
         if self.tipo_entrega == "retiro":
             self.direccion_entrega = None

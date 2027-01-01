@@ -1,13 +1,14 @@
-
-from app.models.cliente import Cliente
+from app.models.cliente import ClienteRestaurante
+from tests.helpers import crear_cliente_para_pedido
 from app.models.pedido import Pedido
 from app.models.restaurante import Restaurante
 from app.models.producto import Producto
 from app.services.cliente_service import asociar_cliente_restaurante
 
 
-def test_crear_pedido_endpoint(client, db):
-    cliente = Cliente(
+def test_crear_pedido_delivery_sin_direccion_endpoint(client, db):
+    cliente = crear_cliente_para_pedido(
+        db,
         nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
@@ -17,14 +18,12 @@ def test_crear_pedido_endpoint(client, db):
     db.commit()
     db.refresh(cliente)
 
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     respuesta = client.post(
         "/pedidos/",
         json={
             "cliente_id": cliente.id,
             "tipo_entrega": "delivery",
-            "direccion_entrega": "Córdoba 123"
+            "direccion_entrega": None
         }
     )
 
@@ -32,17 +31,20 @@ def test_crear_pedido_endpoint(client, db):
 
     datos = respuesta.json()
 
-    assert datos["cliente_id"] == cliente.id
-    assert datos["estado"] == "pendiente"
-    assert datos["tipo_entrega"] == "delivery"
-    assert datos["direccion_entrega"] == "Córdoba 123"
-    assert datos["total"] == 0
-    assert datos["detalles"] == []
+    assert datos["direccion_entrega"] == "Córdoba"
+
+    asociacion = db.query(ClienteRestaurante).filter_by(
+        cliente_id=cliente.id,
+        restaurante_id=1
+    ).first()
+
+    assert asociacion.direccion == "Córdoba"
 
 
 def test_crear_pedido_cliente_no_asociado_endpoint(client, db):
-    cliente = Cliente(
-        nombre="Pedro López",
+    cliente = crear_cliente_para_pedido(db,
+        asociar=False,
+nombre="Pedro López",
         telefono="3519876543",
         direccion="Alta Gracia"
     )
@@ -67,7 +69,8 @@ def test_crear_pedido_cliente_no_asociado_endpoint(client, db):
 
 
 def test_crear_pedido_delivery_sin_direccion_endpoint(client, db):
-    cliente = Cliente(
+    cliente = crear_cliente_para_pedido(
+        db,
         nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
@@ -76,8 +79,6 @@ def test_crear_pedido_delivery_sin_direccion_endpoint(client, db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
 
     respuesta = client.post(
         "/pedidos/",
@@ -88,11 +89,30 @@ def test_crear_pedido_delivery_sin_direccion_endpoint(client, db):
         }
     )
 
-    assert respuesta.status_code == 422
+    assert respuesta.status_code == 201
+
+    datos = respuesta.json()
+
+    assert datos["direccion_entrega"] == "Córdoba"
+
+    asociacion = db.query(
+        __import__(
+            "app.models.cliente",
+            fromlist=["ClienteRestaurante"]
+        ).ClienteRestaurante
+    ).filter_by(
+        cliente_id=cliente.id,
+        restaurante_id=1
+    ).first()
+
+    assert asociacion.direccion == "Córdoba"
 
 
-def test_agregar_detalle_endpoint(client, db):
-    cliente = Cliente(
+def test_crear_pedido_delivery_con_direccion_alternativa_endpoint(
+    client, db
+):
+    cliente = crear_cliente_para_pedido(
+        db,
         nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
@@ -102,8 +122,39 @@ def test_agregar_detalle_endpoint(client, db):
     db.commit()
     db.refresh(cliente)
 
-    asociar_cliente_restaurante(db, cliente.id, 1)
+    respuesta = client.post(
+        "/pedidos/",
+        json={
+            "cliente_id": cliente.id,
+            "tipo_entrega": "delivery",
+            "direccion_entrega": "Alta Gracia 123"
+        }
+    )
 
+    assert respuesta.status_code == 201
+
+    datos = respuesta.json()
+
+    assert datos["direccion_entrega"] == "Alta Gracia 123"
+
+    asociacion = db.query(ClienteRestaurante).filter_by(
+        cliente_id=cliente.id,
+        restaurante_id=1
+    ).first()
+
+    assert asociacion.direccion == "Córdoba"
+
+
+def test_agregar_detalle_endpoint(client, db):
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
+        telefono="3511234567",
+        direccion="Córdoba"
+    )
+
+    db.add(cliente)
+    db.commit()
+    db.refresh(cliente)
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -147,8 +198,8 @@ def test_agregar_detalle_endpoint(client, db):
 
 
 def test_actualizar_detalle_endpoint(client, db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -156,9 +207,6 @@ def test_actualizar_detalle_endpoint(client, db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -209,8 +257,8 @@ def test_actualizar_detalle_endpoint(client, db):
 
 
 def test_eliminar_detalle_endpoint(client, db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -218,9 +266,6 @@ def test_eliminar_detalle_endpoint(client, db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     producto = Producto(
         restaurante_id=1,
         nombre="Hamburguesa",
@@ -267,8 +312,8 @@ def test_eliminar_detalle_endpoint(client, db):
 
 
 def test_obtener_pedido_endpoint(client, db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -276,9 +321,6 @@ def test_obtener_pedido_endpoint(client, db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     respuesta_creacion = client.post(
         "/pedidos/",
         json={
@@ -311,8 +353,8 @@ def test_obtener_pedido_inexistente_endpoint(client):
 
 
 def test_listar_pedidos_endpoint(client, db):
-    cliente = Cliente(
-        nombre="Juan Pérez",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Juan Pérez",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -320,9 +362,6 @@ def test_listar_pedidos_endpoint(client, db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     respuesta_creacion = client.post(
         "/pedidos/",
         json={
@@ -350,17 +389,14 @@ def test_listar_pedidos_vacio_endpoint(client):
 
 
 def test_listar_pedidos_filtrados_por_estado_endpoint(client, db):
-    cliente = Cliente(
-        nombre="Cliente de prueba",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente de prueba",
         telefono="3511111111",
         direccion="Calle de prueba 123"
     )
     db.add(cliente)
     db.flush()
 
-    cliente.restaurantes.append(
-        db.query(Restaurante).filter_by(id=1).first()
-    )
     db.flush()
 
     db.add_all([
@@ -396,8 +432,8 @@ def test_listar_pedidos_estado_invalido_endpoint(client):
 
 
 def crear_pedido_para_test(client, db):
-    cliente = Cliente(
-        nombre="Cliente de prueba",
+    cliente = crear_cliente_para_pedido(db,
+nombre="Cliente de prueba",
         telefono="3511234567",
         direccion="Córdoba"
     )
@@ -405,9 +441,6 @@ def crear_pedido_para_test(client, db):
     db.add(cliente)
     db.commit()
     db.refresh(cliente)
-
-    asociar_cliente_restaurante(db, cliente.id, 1)
-
     respuesta = client.post(
         "/pedidos/",
         json={
@@ -530,8 +563,10 @@ def test_obtener_historial_otro_restaurante_endpoint(client, db):
     db.add(restaurante)
     db.flush()
 
-    cliente = Cliente(
-        nombre="Cliente de otro restaurante",
+    cliente = crear_cliente_para_pedido(db,
+        asociar=False,
+        restaurante_id=2,
+nombre="Cliente de otro restaurante",
         telefono="3512222222",
         direccion="Córdoba"
     )
@@ -539,7 +574,7 @@ def test_obtener_historial_otro_restaurante_endpoint(client, db):
     db.add(cliente)
     db.flush()
 
-    asociar_cliente_restaurante(db, cliente.id, 2)
+    asociar_cliente_restaurante(db, cliente.id, 2, "Direccion de prueba")
 
     pedido = Pedido(
         cliente_id=cliente.id,
